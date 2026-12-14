@@ -112,7 +112,7 @@
         setBest: function (bestScore, bestWave) {
           nodes.menuBest.textContent = bestScore > 0
             ? 'Best: ' + bestScore + ' pts · wave ' + bestWave : '';
-          nodes.best.textContent = 'best ' + bestScore;
+          nodes.best.textContent = bestScore > 0 ? 'best ' + bestScore : '';
         },
         setSoundLabel: function (on) { nodes.btnSound.textContent = 'SOUND: ' + (on ? 'ON' : 'OFF'); },
         banner: function (text) {
