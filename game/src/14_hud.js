@@ -66,6 +66,36 @@
       nodes.btnSound.addEventListener('click', cb.onToggleSound);
       nodes.btnReroll.addEventListener('click', cb.onReroll);
 
+      // ---- touch controls (iOS standard): on-screen DASH + PAUSE; aim/move sticks are
+      // handled by the input layer. Visible on coarse pointers only.
+      if (('ontouchstart' in window) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) {
+        var dashBtn = document.createElement('button');
+        dashBtn.id = 'mctlDash';
+        dashBtn.textContent = 'DASH';
+        var css = dashBtn.style;
+        css.position = 'fixed'; css.right = '18px'; css.bottom = '26px';
+        css.width = '76px'; css.height = '76px'; css.borderRadius = '50%';
+        css.border = '2px solid rgba(64,196,255,0.65)';
+        css.background = 'rgba(64,196,255,0.14)';
+        css.color = '#bfeaff'; css.fontSize = '13px'; css.letterSpacing = '2px';
+        css.fontFamily = 'inherit'; css.touchAction = 'none'; css.zIndex = 30;
+        css.webkitTapHighlightColor = 'transparent';
+        dashBtn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); NR.Input.pressDash(); });
+        var pauseBtn = document.createElement('button');
+        pauseBtn.id = 'mctlPause';
+        pauseBtn.textContent = '⏸';
+        var pcs = pauseBtn.style;
+        pcs.position = 'fixed'; pcs.top = '10px'; pcs.right = '12px';
+        pcs.width = '42px'; pcs.height = '42px'; pcs.borderRadius = '10px';
+        pcs.border = '1px solid rgba(160,190,255,0.4)';
+        pcs.background = 'rgba(20,26,40,0.6)';
+        pcs.color = '#cfe3f5'; pcs.fontSize = '16px'; pcs.fontFamily = 'inherit';
+        pcs.touchAction = 'none'; pcs.zIndex = 30; pcs.webkitTapHighlightColor = 'transparent';
+        pauseBtn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); NR.Input.pressPause(); });
+        document.body.appendChild(dashBtn);
+        document.body.appendChild(pauseBtn);
+      }
+
       function offerButton(of, i) {
         var b = document.createElement('button');
         b.className = 'offer';

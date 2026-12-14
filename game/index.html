@@ -2,16 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Neon Rift</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #070910; color: #cfe3f5;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  body { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 16px; }
+  body { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100dvh; padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); overscroll-behavior: none; }
   #frame { position: relative; width: 960px; max-width: 100%; }
-  canvas { display: block; width: 100%; height: auto; background: #0b0e14;
+  canvas { display: block; width: 100%; height: auto; background: #0b0e14; touch-action: none; -webkit-user-select: none; user-select: none;
     border: 1px solid #223; border-radius: 8px; }
   #overlay { position: absolute; inset: 0; pointer-events: none; }
   #overlay > * { pointer-events: auto; }
@@ -52,6 +54,11 @@
     color: #bfe6ff; text-shadow: 0 0 8px rgba(0,0,0,0.8); pointer-events: none; }
   #debug { margin-top: 8px; font-size: 12px; color: #6d86a0; }
   footer { margin-top: 10px; font-size: 12px; color: #556b84; }
+  @media (max-width: 560px), (max-height: 600px) {
+    h1, p.sub, footer { display: none; }
+    body { padding: 8px; }
+    #frame { width: 100%; }
+  }
 </style>
 </head>
 <body>

@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>LUMO — tiny planet runner</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; overflow: hidden; background: #0a1020; }
+  html, body { height: 100%; overflow: hidden; background: #0a1020; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
   canvas { display: block; }
   #hud { position: fixed; inset: 0; pointer-events: none; font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", "Segoe UI", system-ui, sans-serif; color: #eef6ff; }
   #hud .brand { position: absolute; top: 18px; left: 22px; font-size: 15px; letter-spacing: 6px; font-weight: 700; color: #ffe9b8; text-shadow: 0 2px 12px rgba(255,220,140,.35); }
@@ -44,6 +45,32 @@
   <div class="go">CLICK TO PLAY</div>
   <small>WASD move · SPACE jump · headphones recommended</small>
 </div>
+<script>
+(function () {
+  if (!('ontouchstart' in window) && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
+  const k = (type, code, key) => window.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true }));
+  let active = null, startX = 0, startT = 0;
+  addEventListener('pointerdown', e => {
+    active = e.pointerId; startX = e.clientX; startT = performance.now();
+  });
+  addEventListener('pointermove', e => {
+    if (e.pointerId !== active) return;
+    const dx = e.clientX - startX;
+    k('keyup', 'KeyA', 'a'); k('keyup', 'KeyD', 'd');
+    if (dx > 10) k('keydown', 'KeyD', 'd');
+    else if (dx < -10) k('keydown', 'KeyA', 'a');
+  });
+  addEventListener('pointerup', e => {
+    if (e.pointerId !== active) return;
+    k('keyup', 'KeyA', 'a'); k('keyup', 'KeyD', 'd');
+    if (performance.now() - startT < 220 && Math.abs(e.clientX - startX) < 14) {
+      k('keydown', 'Space', ' ');
+      setTimeout(() => k('keyup', 'Space', ' '), 160);
+    }
+    active = null;
+  });
+})();
+</script>
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js" } }
 </script>

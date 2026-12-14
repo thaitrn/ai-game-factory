@@ -160,6 +160,14 @@
         var steps = 0;
         while (acc >= NR.TICK && steps < 5) {
           input.beginTick();
+          // touch auto-aim: nearest enemy feeds the input layer
+          var _ne = null, _nd = Infinity;
+          for (var ei = 0; ei < game.state.enemies.length; ei++) {
+            var en = game.state.enemies[ei];
+            var ed = (en.x - game.state.player.x) * (en.x - game.state.player.x) + (en.y - game.state.player.y) * (en.y - game.state.player.y);
+            if (ed < _nd) { _nd = ed; _ne = en; }
+          }
+          NR.Input.setNearest(_ne ? { x: _ne.x, y: _ne.y } : null);
           var snap = input.snapshot(game.state.player.x, game.state.player.y); // aim = cursor − player
           if (autoplay) {
             // Demo bot: same kiter shape as tests/bots.js but dashes under 120 px, so

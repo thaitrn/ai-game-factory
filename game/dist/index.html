@@ -2,16 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Neon Rift</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #070910; color: #cfe3f5;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  body { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 16px; }
+  body { display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100dvh; padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); overscroll-behavior: none; }
   #frame { position: relative; width: 960px; max-width: 100%; }
-  canvas { display: block; width: 100%; height: auto; background: #0b0e14;
+  canvas { display: block; width: 100%; height: auto; background: #0b0e14; touch-action: none; -webkit-user-select: none; user-select: none;
     border: 1px solid #223; border-radius: 8px; }
   #overlay { position: absolute; inset: 0; pointer-events: none; }
   #overlay > * { pointer-events: auto; }
@@ -52,6 +54,11 @@
     color: #bfe6ff; text-shadow: 0 0 8px rgba(0,0,0,0.8); pointer-events: none; }
   #debug { margin-top: 8px; font-size: 12px; color: #6d86a0; }
   footer { margin-top: 10px; font-size: 12px; color: #556b84; }
+  @media (max-width: 560px), (max-height: 600px) {
+    h1, p.sub, footer { display: none; }
+    body { padding: 8px; }
+    #frame { width: 100%; }
+  }
 </style>
 </head>
 <body>
@@ -1067,7 +1074,10 @@
         pauseEdge: false,
         pickEdge: -1,
         rerollEdge: false,
-        pickByClick: -1
+        pickByClick: -1,
+        autoFire: false,       // touch devices: fire continuously, aim = stick or nearest
+        nearest: null,         // set by the main loop for touch auto-aim
+        moveTouch: null, aimTouch: null
       };
 
       function keyToMove(k) {
@@ -1112,6 +1122,54 @@
         st.dashBuf = 0;
       });
 
+      // ---- touch (iOS standard: left half = move stick, right half = aim stick) ----
+      function toWorld(ev) {
+        var r = canvas.getBoundingClientRect();
+        return { x: (ev.clientX - r.left) * (NR.WIDTH / r.width), y: (ev.clientY - r.top) * (NR.HEIGHT / r.height) };
+      }
+      function clearMoveKeys() { st.keys.up = st.keys.down = st.keys.left = st.keys.right = false; }
+      function applyMoveStick(x, y) {
+        var dx = x - st.moveTouch.ox, dy = y - st.moveTouch.oy;
+        clearMoveKeys();
+        if (Math.hypot(dx, dy) < 14) return; // deadzone
+        var oct = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)); // -4..4, screen y-down
+        if (oct === 0) st.keys.right = true;
+        else if (oct === 4 || oct === -4) st.keys.left = true;
+        else if (oct > 0) { st.keys.down = true; if (oct === 1) st.keys.right = true; if (oct === 3) st.keys.left = true; }
+        else { st.keys.up = true; if (oct === -1) st.keys.right = true; if (oct === -3) st.keys.left = true; }
+      }
+      canvas.addEventListener('pointerdown', function (ev) {
+        st.autoFire = true; // any touch → touch device: auto-fire engages
+        ev.preventDefault();
+        var w = toWorld(ev);
+        var r = canvas.getBoundingClientRect();
+        var leftHalf = (ev.clientX - r.left) < r.width / 2;
+        if (leftHalf && !st.moveTouch) {
+          st.moveTouch = { id: ev.pointerId, ox: w.x, oy: w.y };
+        } else if (!leftHalf && !st.aimTouch) {
+          st.aimTouch = { id: ev.pointerId };
+          st.mouseX = w.x; st.mouseY = w.y;
+        }
+      });
+      window.addEventListener('pointermove', function (ev) {
+        if (!st.moveTouch && !st.aimTouch) return;
+        var w = toWorld(ev);
+        if (st.moveTouch && ev.pointerId === st.moveTouch.id) applyMoveStick(w.x, w.y);
+        else if (st.aimTouch && ev.pointerId === st.aimTouch.id) { st.mouseX = w.x; st.mouseY = w.y; }
+      });
+      function endTouch(ev) {
+        if (st.moveTouch && ev.pointerId === st.moveTouch.id) { st.moveTouch = null; clearMoveKeys(); }
+        if (st.aimTouch && ev.pointerId === st.aimTouch.id) st.aimTouch = null;
+      }
+      window.addEventListener('pointerup', endTouch);
+      window.addEventListener('pointercancel', endTouch);
+      canvas.addEventListener('touchstart', function (ev) { ev.preventDefault(); }, { passive: false });
+      canvas.addEventListener('touchmove', function (ev) { ev.preventDefault(); }, { passive: false });
+      // on-screen buttons (wired by the HUD)
+      NR.Input.pressDash = function () { st.dashBuf = 0.12; };
+      NR.Input.pressPause = function () { st.pauseEdge = true; };
+      NR.Input.setNearest = function (x, y) { st.nearest = (x !== null) ? { x: x, y: y } : null; };
+
       // Called before each game tick: decrements the dash buffer.
       st.beginTick = function () {
         if (st.dashBuf > 0) st.dashBuf = Math.max(0, st.dashBuf - TICK);
@@ -1120,10 +1178,15 @@
       // Snapshot consumed by game.update(); one-shot edges survive exactly one tick.
       // ax/ay are the aim DELTA from the player (world coords), so callers pass the origin.
       st.snapshot = function (originX, originY) {
+        var fire = st.fireHeld, ax = st.mouseX - (originX || 0), ay = st.mouseY - (originY || 0);
+        if (st.autoFire) {
+          fire = true; // mobile standard: continuous fire
+          if (!st.aimTouch && st.nearest) { ax = st.nearest.x - (originX || 0); ay = st.nearest.y - (originY || 0); }
+        }
         return {
           up: !!st.keys.up, down: !!st.keys.down, left: !!st.keys.left, right: !!st.keys.right,
-          ax: st.mouseX - (originX || 0), ay: st.mouseY - (originY || 0),
-          fire: st.fireHeld,
+          ax: ax, ay: ay,
+          fire: fire,
           dash: st.dashBuf > 0,
           pause: st.pauseEdge,
           pickUpgrade: st.pickEdge >= 0 ? st.pickEdge : st.pickByClick,
@@ -1935,6 +1998,36 @@
       nodes.btnSound.addEventListener('click', cb.onToggleSound);
       nodes.btnReroll.addEventListener('click', cb.onReroll);
 
+      // ---- touch controls (iOS standard): on-screen DASH + PAUSE; aim/move sticks are
+      // handled by the input layer. Visible on coarse pointers only.
+      if (('ontouchstart' in window) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) {
+        var dashBtn = document.createElement('button');
+        dashBtn.id = 'mctlDash';
+        dashBtn.textContent = 'DASH';
+        var css = dashBtn.style;
+        css.position = 'fixed'; css.right = '18px'; css.bottom = '26px';
+        css.width = '76px'; css.height = '76px'; css.borderRadius = '50%';
+        css.border = '2px solid rgba(64,196,255,0.65)';
+        css.background = 'rgba(64,196,255,0.14)';
+        css.color = '#bfeaff'; css.fontSize = '13px'; css.letterSpacing = '2px';
+        css.fontFamily = 'inherit'; css.touchAction = 'none'; css.zIndex = 30;
+        css.webkitTapHighlightColor = 'transparent';
+        dashBtn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); NR.Input.pressDash(); });
+        var pauseBtn = document.createElement('button');
+        pauseBtn.id = 'mctlPause';
+        pauseBtn.textContent = '⏸';
+        var pcs = pauseBtn.style;
+        pcs.position = 'fixed'; pcs.top = '10px'; pcs.right = '12px';
+        pcs.width = '42px'; pcs.height = '42px'; pcs.borderRadius = '10px';
+        pcs.border = '1px solid rgba(160,190,255,0.4)';
+        pcs.background = 'rgba(20,26,40,0.6)';
+        pcs.color = '#cfe3f5'; pcs.fontSize = '16px'; pcs.fontFamily = 'inherit';
+        pcs.touchAction = 'none'; pcs.zIndex = 30; pcs.webkitTapHighlightColor = 'transparent';
+        pauseBtn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); NR.Input.pressPause(); });
+        document.body.appendChild(dashBtn);
+        document.body.appendChild(pauseBtn);
+      }
+
       function offerButton(of, i) {
         var b = document.createElement('button');
         b.className = 'offer';
@@ -2188,6 +2281,14 @@
         var steps = 0;
         while (acc >= NR.TICK && steps < 5) {
           input.beginTick();
+          // touch auto-aim: nearest enemy feeds the input layer
+          var _ne = null, _nd = Infinity;
+          for (var ei = 0; ei < game.state.enemies.length; ei++) {
+            var en = game.state.enemies[ei];
+            var ed = (en.x - game.state.player.x) * (en.x - game.state.player.x) + (en.y - game.state.player.y) * (en.y - game.state.player.y);
+            if (ed < _nd) { _nd = ed; _ne = en; }
+          }
+          NR.Input.setNearest(_ne ? { x: _ne.x, y: _ne.y } : null);
           var snap = input.snapshot(game.state.player.x, game.state.player.y); // aim = cursor − player
           if (autoplay) {
             // Demo bot: same kiter shape as tests/bots.js but dashes under 120 px, so

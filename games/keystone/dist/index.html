@@ -1,9 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Keystone</title>
-<style>html,body{margin:0;background:#070910;display:flex;flex-direction:column;align-items:center;font-family:monospace;color:#8aa}
-canvas{margin-top:20px;border:1px solid #223}
-p{font-size:12px}</style></head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  html,body{margin:0;background:#070910;display:flex;flex-direction:column;align-items:center;font-family:monospace;color:#8aa;
+    touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;min-height:100dvh;justify-content:center}
+  canvas{border:1px solid #223;touch-action:none;max-width:100vw;max-height:calc(100dvh - 8px);width:auto;height:auto}
+  p{font-size:12px;margin:6px}
+  .mbtn{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));border-radius:14px;
+    border:2px solid rgba(102,255,143,0.5);background:rgba(102,255,143,0.12);color:#cfe3f5;
+    font:700 16px monospace;touch-action:none;z-index:30;-webkit-tap-highlight-color:transparent}
+  .mbtn:active{background:rgba(102,255,143,0.4)}
+  #mL{left:16px;width:72px;height:76px} #mR{left:100px;width:72px;height:76px} #mJ{right:18px;width:96px;height:86px}
+  @media (pointer: fine) and (hover: hover) { .mbtn{display:none} }
+</style></head>
 <body>
 <canvas id="c" width="960" height="540"></canvas>
 <p>WASD/arrows move · Space jump (hold = higher) · wall-jump: jump while sliding a wall · R restart level</p>
@@ -289,11 +300,43 @@ p{font-size:12px}</style></head>
   const keys = {};
   window.addEventListener("keydown", e => { keys[e.code] = true; if (e.code==="KeyR") game.restart(); if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault(); });
   window.addEventListener("keyup", e => { keys[e.code] = false; });
+  // ---- touch buttons (iOS): ◀ ▶ JUMP; multi-touch via per-button pointer tracking ----
+  const TK = { left: false, right: false, jump: false };
+  const isTouch = ('ontouchstart' in window) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  if (isTouch) {
+    const mk = (label, side, off, w, h) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.className = 'mbtn';
+      b.style.cssText += (side === 'l' ? 'left:' : 'right:') + off + 'px;width:' + w + 'px;height:' + h + 'px;';
+      const on = e => { e.preventDefault(); TK[label === 'JUMP' ? 'jump' : label === '◀' ? 'left' : 'right'] = true; };
+      const rel = e => { e.preventDefault(); TK[label === 'JUMP' ? 'jump' : label === '◀' ? 'left' : 'right'] = false; };
+      b.addEventListener('pointerdown', on);
+      b.addEventListener('pointerup', off);
+      b.addEventListener('pointercancel', off);
+      b.addEventListener('pointerleave', off);
+      document.body.appendChild(b);
+    };
+    mk('◀', 'l', 16, 72, 76);
+    mk('▶', 'l', 100, 72, 76);
+    mk('JUMP', 'r', 18, 96, 86);
+    const fit = () => {
+      const ar = PROTO.W / PROTO.H, vw = innerWidth, vh = innerHeight - 8;
+      if (vw / vh > ar) { c.style.height = vh + 'px'; c.style.width = 'auto'; }
+      else { c.style.width = vw + 'px'; c.style.height = 'auto'; }
+    };
+    fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+  }
   let acc = 0, last = performance.now();
   function frame(now){
     const dt = Math.min(0.1, (now-last)/1000); last = now; acc += dt;
     while (acc >= 1/60) {
-      game.update({ left: keys.ArrowLeft||keys.KeyA, right: keys.ArrowRight||keys.KeyD, jump: keys.Space||keys.ArrowUp||keys.KeyW, jumpHeld: keys.Space||keys.ArrowUp||keys.KeyW });
+      game.update({
+        left: keys.ArrowLeft||keys.KeyA||TK.left,
+        right: keys.ArrowRight||keys.KeyD||TK.right,
+        jump: keys.Space||keys.ArrowUp||keys.KeyW||TK.jump,
+        jumpHeld: keys.Space||keys.ArrowUp||keys.KeyW||TK.jump
+      });
       game.state.time += 1/60; game.drainEvents(); acc -= 1/60;
     }
     renderGame(ctx, game, PROTO.W, PROTO.H);
