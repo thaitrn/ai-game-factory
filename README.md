@@ -24,6 +24,14 @@ node tools/bundle.js                       # rebuild dist/index.html from src
 
 Requires Node ≥ 18. Zero npm dependencies; the game itself needs only a browser.
 
+## Deploy to Vercel (static, zero build)
+
+The repo root is deploy-ready: `index.html` landing links both games; `vercel.json` sets clean URLs + security headers. No build step, no env vars.
+
+- **Dashboard**: push this repo to GitHub → vercel.com → Add New Project → import → Framework Preset "Other" → Deploy. Games live at `/game/dist/index.html` (Neon Rift) and `/games/keystone/dist/index.html` (Keystone); `/` is the landing page.
+- **CLI**: `npx vercel` from the repo root (production: `npx vercel --prod`).
+- Saves use localStorage per browser (no backend needed). HTTPS is provided by Vercel.
+
 ## Layout
 
 - `game/src/` — 13 modules: deterministic core (01–07, Node-loadable) + browser layer (10–15)
