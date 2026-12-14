@@ -1,0 +1,30 @@
+{
+ "reviewer": "independent-qa",
+ "verdict": "ACCEPTED",
+ "reasons": [
+  "games/keystone/test.js ALL CHECKS PASS (exit 0): determinism (seed 4242, 3600 bot ticks, hash 3fab4269), reachable-by-construction 100/100 seeds (exit + 3 keys), navigator collects 3/3 keys on 3/3 seeds, lives bounded [0,3] with gameover on exhaustion, hostile input fuzz 20/20 probes clean.",
+  "Negative acceptance RE-EXECUTED by this reviewer, not trusted from docs: commenting out S.phase='gameover' in die() made test.js FAIL ('lives bounded [0,3]; gameover reached' -> phase=playing, exit 1); exact restore -> ALL CHECKS PASS (exit 0); git diff games/keystone/core.js empty and git hash-object identical before/after (d8e1216374b6ab508f9add16c62abf6c52b449c7) — byte-identical to committed state.",
+  "core.js inspected: genLevel is genuine reachable-by-construction (seeded rejection sampling, up to 80 attempts against the honest BFS graph, deterministic retry stream, static proven fallback); reachability envelopes match physics (JUMP 560 -> ~2.9-tile apex covers dy 1..2; arc-band and headroom checks are conservative); physics is fixed 60 Hz, pixel-stepped collision, velocity clamps (vy<=700), spike margins — no NaN paths found.",
+  "factory/bin/security.js re-run: 41/41 probes held, with honest scope disclosure (client-side integrity only, no anti-cheat claimed).",
+  "factory/bin/perf.js re-run: baseline p95 0.7µs (1.18M ticks/s), stress-fall-chain p95 2.2µs (595k ticks/s), peak events 0, memory profiled (2.1 MB) — within budget.",
+  "Independent gameplay sim (20 players, 10 archetypes): 0 invariant violations, exit 0.",
+  "G8 semantics verified end-to-end: gates.js source maps REJECTED/missing verdict to mandatory block; after writing this file G8 evaluates PASS."
+ ],
+ "acceptedRisks": [
+  "levelReachable doc-comment lists a 'dy0 gap-hop (|dx| 2..4)' move that the graph does not implement — the graph is a stricter under-approximation, so no unreachable level can pass; comment/code drift is cosmetic debt, fix in a follow-up.",
+  "Full WIN-by-automated-navigator intentionally untested (documented in test.js): completion is guaranteed by the construction proof; human browser playtest covers gameplay feel.",
+  "genLevel fallback (seed 987654321) is returned without re-verification; accepted because its zigzag pattern (dy=2, advance 3) sits inside the up-jump envelope and 100/100 seeds pass levelReachable through createGame.",
+  "5/10 intent-level archetypes survive the full 14400-tick sim cap without dying — bots do not solve platformer traversal; reachability rests on the construction proof, not bot skill.",
+  "Working tree carries uncommitted WIP (incl. games/keystone/test.js, factory.gates.json, evidence files); review reflects the working tree as instructed — commit before G9."
+ ],
+ "reExecuted": [
+  "node games/keystone/test.js -> exit 0 (ALL CHECKS PASS)",
+  "node factory/bin/gameplay.js --project games/keystone --players 20 -> exit 0 (0 invariant violations)",
+  "node factory/bin/security.js --project games/keystone -> exit 0 (41/41 probes held)",
+  "node factory/bin/perf.js --project games/keystone -> exit 0 (baseline p95 0.7µs, stress p95 2.2µs, mem 2.1MB)",
+  "node games/keystone/test.js with S.phase='gameover' commented out in die() -> exit 1 (FAIL lives/gameover check)",
+  "node games/keystone/test.js after exact restore -> exit 0; git diff games/keystone/core.js empty; git hash-object d8e1216374b6ab508f9add16c62abf6c52b449c7 pre/post identical",
+  "read-only inspection: games/keystone/core.js, factory/bin/gates.js, factory/lib/bots.js, docs/fv2/negative-acceptance/NEGATIVE_ACCEPTANCE.md -> claims corroborated"
+ ],
+ "at": "2026-12-14T05:11:05Z"
+}

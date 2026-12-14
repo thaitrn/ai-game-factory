@@ -1,0 +1,22 @@
+{
+ "reviewer": "independent-qa",
+ "verdict": "ACCEPTED",
+ "reasons": [
+  "Neon Rift 1.0.0 baseline stays green on factory-v2: game/tests/run.js ALL SUITES PASSED (determinism incl. serialize roundtrip, invariant fuzz 6000 full-state checks with hostile NaN/Inf/1e12 inputs, 30-run bot battery, save hardening incl. __proto__ strip, 15/15 regression scenarios REG-001..REG-015).",
+  "Win/loss both proven in-suite: win condition reachable end-to-end (seed 20260420, wave 15, 13093 ticks, 0 violations) and loss natural (30/30 runs gameover).",
+  "Independent gameplay sim (20 players, 10 archetypes, cap 7200 ticks): 0 invariant violations, exit 0.",
+  "factory/lib/bots.js inspected: intent-level archetypes with adapter-owned navigation, deterministic per (adapter, archetype, seed), invariant + non-finite sampling every 10 ticks; bot metrics correctly excluded from human balance data.",
+  "factory/bin/gates.js inspected: G8 fails on REJECTED (with reasons), on missing verdict, and on missing evidence; mandatory-gate failure blocks with exit 1."
+ ],
+ "acceptedRisks": [
+  "Review sim capped at 7200 ticks shows 0 bot wins — consistent with the full-length win proof (13093 ticks) in bots.test.js; the cap was mandated by the review brief, not a regression.",
+  "n=2 runs per archetype in the re-run (Wilson CI [0,65.8%]) — adequate for invariant verification, not a balance claim; balance disclosure handled by G5 evidence.",
+  "Working tree carries uncommitted WIP (factory/bin/gates.js, games/keystone/test.js, evidence files); review reflects the working tree as instructed — changes must be committed before G9."
+ ],
+ "reExecuted": [
+  "node game/tests/run.js -> exit 0 (ALL SUITES PASSED, 5 suites, 727 ms)",
+  "node factory/bin/gameplay.js --project games/neon-rift --players 20 --cap-ticks 7200 -> exit 0 (0 invariant violations)",
+  "read-only inspection: game/tests/*, factory/bin/gates.js, factory/lib/bots.js, games/*/factory.gates.json -> no defects found"
+ ],
+ "at": "2026-12-14T05:11:05Z"
+}
