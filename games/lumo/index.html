@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LUMO — tiny planet runner</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #0a1020; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", "Segoe UI", system-ui, sans-serif; color: #eef6ff; }
+  #hud .brand { position: absolute; top: 18px; left: 22px; font-size: 15px; letter-spacing: 6px; font-weight: 700; color: #ffe9b8; text-shadow: 0 2px 12px rgba(255,220,140,.35); }
+  #hud .stats { position: absolute; top: 16px; right: 22px; text-align: right; font-size: 15px; font-weight: 600; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  #hud .stats .gem { color: #8ff7e2; }
+  #hud .stats .time { color: #c9d8ff; font-size: 13px; opacity: .85; }
+  #hud .wave { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-size: 13px; letter-spacing: 3px; color: #ffe9b8; opacity: .9; }
+  #hud .toast { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%); font-size: 30px; font-weight: 800; letter-spacing: 4px; color: #fff; text-shadow: 0 3px 24px rgba(120,240,220,.55); opacity: 0; transition: opacity .4s; }
+  #hud .hint { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #dff0ff; text-shadow: 0 1px 6px rgba(10,20,40,.85); opacity: .92; letter-spacing: 1px; }
+  #hud .vignette { position: absolute; inset: 0; box-shadow: inset 0 0 180px rgba(6,10,26,.55); }
+  #hud .flash { position: absolute; inset: 0; background: rgba(255,70,70,.28); opacity: 0; transition: opacity .25s; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(ellipse at 50% 40%, rgba(20,40,80,.35), rgba(4,8,20,.78)); cursor: pointer; }
+  #start h1 { font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif; font-size: 56px; letter-spacing: 14px; color: #ffe9b8; text-shadow: 0 0 40px rgba(255,220,140,.4); }
+  #start p { color: #bcd2ff; font-size: 15px; letter-spacing: 1px; }
+  #start .go { margin-top: 10px; padding: 12px 42px; border: 1px solid rgba(143,247,226,.6); border-radius: 999px; color: #8ff7e2; letter-spacing: 4px; font-size: 14px; transition: background .2s, color .2s; }
+  #start:hover .go { background: rgba(143,247,226,.15); color: #fff; }
+  #start small { color: #7f92c0; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="vignette"></div>
+  <div class="brand">LUMO</div>
+  <div class="wave" id="waveLabel">WAVE 1</div>
+  <div class="stats"><div class="gem" id="gemLabel">◆ 0 / 12</div><div class="time" id="timeLabel">0:00</div></div>
+  <div class="toast" id="toast"></div>
+  <div class="hint">WASD move · SPACE jump · collect every crystal · dodge the boulders</div>
+  <div class="flash" id="flash"></div>
+</div>
+<div id="start">
+  <h1>LUMO</h1>
+  <p>a tiny planet, all to yourself</p>
+  <div class="go">CLICK TO PLAY</div>
+  <small>WASD move · SPACE jump · headphones recommended</small>
+</div>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
