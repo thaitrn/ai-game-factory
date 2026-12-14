@@ -36,7 +36,7 @@
   <div class="wave" id="waveLabel">WAVE 1</div>
   <div class="stats"><div class="gem" id="gemLabel">◆ 0 / 12</div><div class="time" id="timeLabel">0:00</div></div>
   <div class="toast" id="toast"></div>
-  <div class="hint">WASD move · SPACE jump · collect every crystal · dodge the boulders</div>
+  <div class="hint" id="hint">WASD move · SPACE jump · collect every crystal · dodge the boulders</div>
   <div class="flash" id="flash"></div>
 </div>
 <div id="start">
@@ -74,6 +74,12 @@
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js" } }
 </script>
+  <script>
+  if (('ontouchstart' in window) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) {
+    const el = document.getElementById('hint');
+    if (el) el.textContent = 'DRAG to steer · TAP to jump · collect crystals · dodge boulders';
+  }
+  </script>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
