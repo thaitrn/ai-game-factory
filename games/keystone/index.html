@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Keystone</title>
+<style>html,body{margin:0;background:#070910;display:flex;flex-direction:column;align-items:center;font-family:monospace;color:#8aa}
+canvas{margin-top:20px;border:1px solid #223}
+p{font-size:12px}</style></head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<p>WASD/arrows move · Space jump (hold = higher) · wall-jump: jump while sliding a wall · R restart level</p>
+<script src="core.js"></script>
+<script>
+(function(){
+  const c = document.getElementById('c'), ctx = c.getContext('2d');
+  let game = PROTO.createGame((Math.random()*4294967295)>>>0);
+  const keys = {};
+  window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code==='KeyR') game.restartLevel(); if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  let acc = 0, last = performance.now();
+  function frame(now){
+    const dt = Math.min(0.1, (now-last)/1000); last = now; acc += dt;
+    while (acc >= 1/60) {
+      game.update({ left: keys.ArrowLeft||keys.KeyA, right: keys.ArrowRight||keys.KeyD,
+        jump: keys.Space||keys.ArrowUp||keys.KeyW, jumpHeld: keys.Space||keys.ArrowUp||keys.KeyW });
+      game.state.time += 1/60; game.drainEvents(); acc -= 1/60;
+    }
+    renderGame(ctx, game, PROTO.W, PROTO.H);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body></html>

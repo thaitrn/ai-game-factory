@@ -1,0 +1,43 @@
+{
+ "projectId": "keystone",
+ "generatedAt": "2026-12-14T05:02:58.227Z",
+ "node": "v24.18.0",
+ "arch": "arm64",
+ "note": "Simulation metrics only. Rendering FPS/GPU measured separately in a real browser; not claimed here.",
+ "scenarios": [
+  {
+   "name": "baseline",
+   "ticks": 20000,
+   "tickUs": {
+    "p50": 0.3,
+    "p95": 0.9,
+    "p99": 2,
+    "mean": 0.4,
+    "max": 248.3
+   },
+   "budgetMsPerTick": 8.33,
+   "withinBudget": true,
+   "ticksPerSec": 1225634,
+   "peakEntities": 0,
+   "peakBullets": 0,
+   "memory": null
+  },
+  {
+   "name": "stress-fall-chain",
+   "ticks": 6000,
+   "tickUs": {
+    "p50": 1,
+    "p95": 2.2,
+    "p99": 2.4,
+    "mean": 1.1,
+    "max": 65.6
+   },
+   "budgetMsPerTick": 8.33,
+   "withinBudget": true,
+   "ticksPerSec": 640478,
+   "peakEntities": 0,
+   "peakBullets": 0,
+   "memory": null
+  }
+ ]
+}

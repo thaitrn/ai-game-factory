@@ -1,0 +1,9 @@
+{
+ "projectId": "keystone",
+ "generatedAt": "2026-12-14T05:03:29.516Z",
+ "probes": 41,
+ "held": 41,
+ "broken": [],
+ "verdict": "ALL HELD",
+ "scope": "Client-side integrity only. A static client cannot prevent local modification; no anti-cheat or server authority is claimed."
+}

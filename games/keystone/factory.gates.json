@@ -1,0 +1,17 @@
+{
+  "projectId": "keystone",
+  "mandatory": ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9"],
+  "thresholds": { "minSimPlayers": 60, "maxViolations": 0, "maxVisualChangedRatio": 0.05 },
+  "evidence": {
+    "build":       "../../docs/fv2/keystone/build.json",
+    "functional":  "../../docs/fv2/keystone/functional.json",
+    "tests":       "../../docs/fv2/keystone/tests.json",
+    "simulation":  "../../docs/fv2/keystone/simulation.json",
+    "balance":     "../../docs/fv2/keystone/balance.json",
+    "performance": "../../docs/fv2/keystone/perf.json",
+    "visual":      "../../docs/fv2/keystone/visual.json",
+    "security":    "../../docs/fv2/keystone/security.json",
+    "review":      "../../docs/fv2/keystone/review.json",
+    "release":     "../../docs/fv2/keystone/release.json"
+  }
+}
