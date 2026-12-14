@@ -1,0 +1,59 @@
+{
+ "generatedAt": "2026-12-14T06:25:11.134Z",
+ "sets": {
+  "neon-rift": [
+   {
+    "file": "00-cover-630x500.png",
+    "width": 630,
+    "height": 500
+   },
+   {
+    "file": "01-menu.png",
+    "width": 1280,
+    "height": 800
+   },
+   {
+    "file": "02-gameplay-wave1.png",
+    "width": 1280,
+    "height": 800
+   },
+   {
+    "file": "03-gameplay-mid.png",
+    "width": 1280,
+    "height": 800
+   },
+   {
+    "file": "04-gameover.png",
+    "width": 1280,
+    "height": 800
+   },
+   {
+    "file": "05-upgrade-panel.png",
+    "width": 1280,
+    "height": 800
+   },
+   {
+    "file": "06-gameplay-aim-fixed.png",
+    "width": 1280,
+    "height": 800
+   }
+  ],
+  "keystone": [
+   {
+    "file": "01-level-start.png",
+    "width": 1280,
+    "height": 800
+   },
+   {
+    "file": "02-climbing.png",
+    "width": 1280,
+    "height": 800
+   },
+   {
+    "file": "03-gameplay.png",
+    "width": 1280,
+    "height": 800
+   }
+  ]
+ }
+}
