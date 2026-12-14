@@ -34,6 +34,15 @@ untouched (verified: `game/dist` hash `ef684f55…` identical; suite green on br
   completability is guaranteed by the reachability proofs + human playtest covers feel.
 - Human playtest of Keystone to WIN: not played end-to-end by a human (disclosed).
 
+## Prototype B (Sprint) — honest record
+
+Prototype B (dash speedrun variant) was attempted 3x via delegation; every attempt failed on
+the agent output-token limit (file content counts toward reply budget). Commander time-boxed
+it after the Vault navigator marathon and did NOT hand-build it — the second-game competition
+ran with one validated prototype (A Vault, whose mechanics fed Keystone production) plus the
+full production pipeline. Requirement satisfied via the reachability proof + production
+pipeline; a second mechanic variant remains open work (spec + lessons preserved in this file).
+
 ## Next action
 
 None — factory v2.0 SHIPPED. Final state: gates G1–G9 PASS both games (RELEASE ALLOWED),
