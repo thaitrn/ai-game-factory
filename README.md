@@ -24,6 +24,15 @@ node tools/bundle.js                       # rebuild dist/index.html from src
 
 Requires Node ≥ 18. Zero npm dependencies; the game itself needs only a browser.
 
+## Play live (GitHub Pages)
+
+- **Landing:** https://thaitrn.github.io/ai-game-factory/
+- **Neon Rift:** https://thaitrn.github.io/ai-game-factory/game/dist/index.html
+- **Keystone:** https://thaitrn.github.io/ai-game-factory/games/keystone/dist/index.html
+- **LUMO (3D):** https://thaitrn.github.io/ai-game-factory/games/lumo/index.html
+
+Every push to `factory-v2` redeploys automatically (~1 min).
+
 ## Deploy to Vercel (static, zero build)
 
 The repo root is deploy-ready: `index.html` landing links both games; `vercel.json` sets clean URLs + security headers. No build step, no env vars.
