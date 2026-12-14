@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit — one-button slingshot</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #06090e;
+    color: #8fa3b8;
+    font-family: ui-monospace, monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas { background: #0b0e14; border: 1px solid #1d2a3a; }
+  p { margin-top: 10px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div style="text-align:center">
+  <canvas id="game" width="960" height="600"></canvas>
+  <p>SPACE or click/touch — release from orbit &nbsp;·&nbsp; R — restart</p>
+</div>
+<script src="core.js"></script>
+<script src="render.js"></script>
+</body>
+</html>
