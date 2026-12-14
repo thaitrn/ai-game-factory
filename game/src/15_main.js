@@ -11,11 +11,13 @@
     var ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    // QA hooks: ?seed=N pins the rng, ?wave=N jumps ahead, ?debug=1 shows fps, ?mute=1.
+    // QA hooks: ?seed=N pins the rng, ?wave=N jumps ahead, ?debug=1 shows fps,
+    // ?autoplay=1 lets a demo kiter drive movement/fire/picks (pause & reroll stay manual).
     var q = new URLSearchParams(location.search);
     var seed = q.get('seed') ? (parseInt(q.get('seed'), 10) >>> 0) : (Math.random() * 4294967295) >>> 0;
     var startWave = q.get('wave') ? parseInt(q.get('wave'), 10) : 1;
     var debug = q.get('debug') === '1';
+    var autoplay = q.get('autoplay') === '1';
 
     var storage;
     try { storage = window.localStorage; } catch (e) { storage = null; }
@@ -105,10 +107,44 @@
       dbg = document.createElement('div');
       dbg.id = 'debug';
       document.body.appendChild(dbg);
+      // QA-only handle (never present in normal play; ?debug=1 required)
+      window.NR_DEBUG = {
+        get game() { return game; },
+        get started() { return started; },
+        start: function () { startRun(seed, startWave); }
+      };
     }
 
     var last = performance.now();
     var acc = 0;
+
+    function nearest(s) {
+      var best = null, bd = Infinity;
+      for (var i = 0; i < s.enemies.length; i++) {
+        var e = s.enemies[i];
+        var d = (e.x - s.player.x) * (e.x - s.player.x) + (e.y - s.player.y) * (e.y - s.player.y);
+        if (d < bd) { bd = d; best = e; }
+      }
+      return best;
+    }
+    function kiterInput(s) {
+      // Same shape as the test-suite kiter: flee the nearest threat, blended toward arena
+      // center, always firing at the nearest enemy.
+      var inp = { fire: true };
+      var e = nearest(s);
+      var mx = 480 - s.player.x, my = 300 - s.player.y;
+      if (!e) { inp.right = mx > 20; inp.left = mx < -20; inp.down = my > 20; inp.up = my < -20; return inp; }
+      var dx = s.player.x - e.x, dy = s.player.y - e.y;
+      var d = Math.hypot(dx, dy) || 1;
+      var fx = (dx / d) * 0.7 + (mx / 480) * 0.3;
+      var fy = (dy / d) * 0.7 + (my / 300) * 0.3;
+      inp.right = fx > 0.15; inp.left = fx < -0.15;
+      inp.down = fy > 0.15; inp.up = fy < -0.15;
+      inp.ax = e.x; inp.ay = e.y;
+      if (d < 120 && s.player.dashCd <= 0) inp.dash = true;
+      return inp;
+    }
+
     function frame(now) {
       var dt = Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -124,7 +160,16 @@
         var steps = 0;
         while (acc >= NR.TICK && steps < 5) {
           input.beginTick();
-          game.update(input.snapshot());
+          var snap = input.snapshot();
+          if (autoplay) {
+            var botInp = kiterInput(game.state);
+            snap.up = botInp.up; snap.down = botInp.down;
+            snap.left = botInp.left; snap.right = botInp.right;
+            snap.ax = botInp.ax; snap.ay = botInp.ay;
+            snap.fire = botInp.fire; snap.dash = botInp.dash;
+            if (snap.pickUpgrade < 0 && game.state.phase === 'upgrade') snap.pickUpgrade = 0;
+          }
+          game.update(snap);
           dispatchEvents();
           acc -= NR.TICK;
           steps++;
@@ -134,7 +179,7 @@
       }
       if (game) renderer.draw(game.state, dt, meta.settings);
       hud.sync(game ? game.state : { phase: 'menu', player: { hp: 0, maxHp: 1 }, wave: 1, credits: 0, score: 0, offers: [], time: 0, kills: 0, hints: {} }, started);
-      if (debug && dbg) {
+      if (debug && dbg && game) {
         dbg.textContent = 'fps ' + fpsShown + ' · enemies ' + game.state.enemies.length +
           ' · bullets ' + game.state.bullets.length + ' · particles ' + renderer.fx.parts.length +
           ' · seed ' + game.state.seed;
