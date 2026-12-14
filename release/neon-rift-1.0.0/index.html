@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Rift</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #070910; color: #cfe3f5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  body { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 16px; }
+  #frame { position: relative; width: 960px; max-width: 100%; }
+  canvas { display: block; width: 100%; height: auto; background: #0b0e14;
+    border: 1px solid #223; border-radius: 8px; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; }
+  #overlay > * { pointer-events: auto; }
+  .hidden { display: none !important; }
+  #topbar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center;
+    gap: 14px; padding: 10px 14px; font-size: 13px; background: rgba(7,9,16,0.55); }
+  #hpwrap { position: relative; width: 200px; height: 14px; background: #1a2030;
+    border: 1px solid #2a3450; border-radius: 4px; overflow: hidden; }
+  #hpbar { height: 100%; width: 100%; background: #4fc3f7; }
+  #hptext { position: absolute; inset: 0; text-align: center; font-size: 10px; line-height: 14px; color: #e8f4ff; }
+  #wavebox { font-weight: bold; letter-spacing: 1px; }
+  #statbox { margin-left: auto; color: #9fb4c8; }
+  #credits { color: #4dd0e1; }
+  .panelwrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(5,7,12,0.72); }
+  .panel { background: #0e1322; border: 1px solid #26314e; border-radius: 10px;
+    padding: 26px 34px; text-align: center; max-width: 620px; }
+  h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: 6px; color: #4fc3f7; }
+  h2 { margin: 0 0 12px; letter-spacing: 2px; }
+  .sub { color: #9fb4c8; font-size: 13px; }
+  button { font: inherit; color: #cfe3f5; background: #182034; border: 1px solid #2a3450;
+    border-radius: 6px; padding: 9px 18px; margin: 6px 4px; cursor: pointer; }
+  button:hover { background: #212b47; }
+  button.primary { background: #123a52; border-color: #2b6d94; color: #bfe6ff; font-weight: bold; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .controls { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 18px;
+    margin: 16px 0 4px; font-size: 12px; color: #8aa2b8; text-align: left; }
+  #offers { display: flex; gap: 10px; justify-content: center; margin: 14px 0; flex-wrap: wrap; }
+  button.offer { display: flex; flex-direction: column; gap: 3px; width: 168px; padding: 12px 10px;
+    border-width: 2px; text-align: left; align-items: flex-start; }
+  button.offer .key { font-size: 10px; color: #8aa2b8; }
+  button.offer b { font-size: 13px; }
+  button.offer em { font-style: normal; font-size: 10px; letter-spacing: 1px; }
+  button.offer small { color: #9fb4c8; font-size: 11px; }
+  #wavebanner { position: absolute; top: 34%; width: 100%; text-align: center; font-size: 30px;
+    letter-spacing: 6px; color: #b3e5fc; text-shadow: 0 0 18px rgba(79,195,247,0.7); pointer-events: none; }
+  #toast { position: absolute; bottom: 18px; width: 100%; text-align: center; font-size: 14px;
+    color: #bfe6ff; text-shadow: 0 0 8px rgba(0,0,0,0.8); pointer-events: none; }
+  #debug { margin-top: 8px; font-size: 12px; color: #6d86a0; }
+  footer { margin-top: 10px; font-size: 12px; color: #556b84; }
+</style>
+</head>
+<body>
+  <div id="frame">
+    <canvas id="game" width="960" height="600"></canvas>
+    <div id="overlay"></div>
+  </div>
+  <footer>Neon Rift — deterministic arena roguelite · zero dependencies</footer>
+  <script>
+// Neon Rift — production core. Classic scripts, one namespace (NR), no ES modules:
+// the same files load in the browser (script tags) and in Node (tests/tools via vm).
+// 01_util.js — namespace, seeded RNG with saveable state, math, hashing.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+
+  NR.TICK = 1 / 60;
+  NR.WIDTH = 960;
+  NR.HEIGHT = 600;
+
+  NR.clamp = function (v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); };
+
+  // Deterministic PRNG (mulberry32) with externally readable/saveable state.
+  NR.makeRng = function (seed) {
+    var r = { a: seed >>> 0 };
+    r.next = function () {
+      var a = r.a;
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      r.a = ((t ^ (t >>> 14)) >>> 0);
+      return r.a / 4294967296;
+    };
+    r.range = function (lo, hi) { return lo + r.next() * (hi - lo); };
+    r.int = function (lo, hi) { return lo + Math.floor(r.next() * (hi - lo + 1)); };
+    r.shuffle = function (arr) {
+      for (var i = arr.length - 1; i > 0; i--) {
+        var j = Math.floor(r.next() * (i + 1));
+        var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      return arr;
+    };
+    return r;
+  };
+
+  function hashStr(s) {
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(16) + '-' + s.length.toString(16);
+  }
+  NR.hashStr = hashStr;
+
+  function numTag(v) {
+    if (isFinite(v)) return Math.round(v * 1000) / 1000;
+    return 'NONFINITE:' + String(v);
+  }
+  NR.numTag = numTag;
+
+  // Stable state hash: rounds all numbers to 1e-3, flags non-finite values.
+  NR.hashGame = function (game) {
+    var s = game;
+    var view = {
+      tick: s.tick, phase: s.phase, prevPhase: s.prevPhase, wave: s.wave,
+      budget: s.budget, spawnT: numTag(s.spawnT), credits: s.credits, score: s.score,
+      kills: s.kills, pity: s.pity, rerollsThisOffer: s.rerollsThisOffer,
+      timeSinceDamage: numTag(s.timeSinceDamage), eid: s.eid, rngA: s.rng.a,
+      up: s.up, offers: s.offers, hints: s.hints,
+      player: s.player, enemies: s.enemies, bullets: s.bullets,
+      orbs: s.orbs, telegraphs: s.telegraphs
+    };
+    return hashStr(JSON.stringify(view, function (k, v) {
+      return typeof v === 'number' ? numTag(v) : v;
+    }));
+  };
+
+  // JSON.parse hardened against __proto__ / constructor / prototype keys.
+  NR.safeJsonParse = function (text) {
+    return JSON.parse(text, function (k, v) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return undefined;
+      return v;
+    });
+  };
+
+  // Deep walk collecting any non-finite number, for fuzz tests.
+  NR.findNonFinite = function (obj, path, out) {
+    path = path || 'root'; out = out || [];
+    if (typeof obj === 'number') {
+      if (!isFinite(obj)) out.push(path + '=' + obj);
+      return out;
+    }
+    if (obj && typeof obj === 'object') {
+      for (var k in obj) {
+        if (Object.prototype.hasOwnProperty.call(obj, k)) NR.findNonFinite(obj[k], path + '.' + k, out);
+      }
+    }
+    return out;
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 02_config.js — every balance number lives here.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+
+  NR.CONFIG = {
+    player: { r: 12, hp: 100, speed: 230 },
+    fire: { cd: 0.22, cdPerLvl: 0.87, speed: 520, dmg: 12, dmgPerLvl: 0.25,
+      magnetBase: 2.2, magnetPerLvl: 1.6, magnetRange: 280, magnetDot: 0.57 },
+    dash: { dur: 0.18, speed: 700, cd: 1.2, cdPerLvl: 0.85 },
+    damage: { iframes: 0.8, knockback: 18 },
+    bullet: { r: 4, life: 1.0, foeR: 5, foeSpeed: 240, foeLife: 3.0 },
+    wave: {
+      win: 15, baseBudget: 5, budgetPerWave: 3.25,
+      spawnInterval: 0.9, intervalPerWave: 0.03, minInterval: 0.45,
+      burstChance: 0.4, maxAlive: 90,
+      clearScore: 50, clearScorePerWave: 25, clearCredits: 10, clearCreditsPerWave: 2,
+      healEveryWaves: 5, healAmount: 25, spawnProtect: 180, telegraph: 0.6
+    },
+    director: { steamrollTime: 18, steamrollHp: 0.7, steamrollMult: 1.25,
+      hurtHp: 0.3, hurtMult: 0.8 },
+    elite: { fromWave: 6, chance: 0.15, hpMult: 2.2, speedMult: 1.1, scoreMult: 3, creditMult: 3, rMult: 1.25 },
+    enemies: {
+      chaser:   { r: 11, hp: 18, speed: 120, dmg: 12, cost: 1, score: 10, credits: 3 },
+      shooter:  { r: 12, hp: 26, speed: 88,  dmg: 10, cost: 2, score: 20, credits: 5 },
+      splitter: { r: 16, hp: 42, speed: 70,  dmg: 16, cost: 3, score: 25, credits: 6 },
+      mini:     { r: 8,  hp: 9,  speed: 140, dmg: 6,  cost: 0, score: 5,  credits: 1 }
+    },
+    orbs: { r: 5, magnetRange: 150, damp: 0.92 },
+    economy: { rerollBase: 25, rerollStep: 10, pityOffers: 12 },
+    enemyHpPerWave: 0.08,
+    enemySpeedPerWave: 0.02
+  };
+
+  // Upgrade pool. levels gained depend on offer rarity (common 1 / rare 2 / epic 3).
+  NR.UPGRADES = [
+    { id: 'fireRate', name: 'FIRE RATE',  desc: '+12% fire rate',           max: 6 },
+    { id: 'damage',   name: 'DAMAGE',     desc: '+25% bullet damage',       max: 6 },
+    { id: 'speed',    name: 'MOVE SPEED', desc: '+10% move speed',          max: 5 },
+    { id: 'maxHp',    name: 'MAX HP',     desc: '+20 max HP, heal 20',      max: 6 },
+    { id: 'pierce',   name: 'PIERCE',     desc: 'bullets pierce +1 enemy',  max: 3 },
+    { id: 'dashCd',   name: 'DASH CD',    desc: '-15% dash cooldown',       max: 4 },
+    { id: 'magnet',   name: 'MAGNETISM',  desc: 'bullets curve to enemies', max: 3 },
+    { id: 'greed',    name: 'GREED',      desc: '+25% credits from orbs',   max: 4 }
+  ];
+
+  NR.RARITY = {
+    common: { label: 'COMMON', levels: 1, color: '#9fb4c8' },
+    rare:   { label: 'RARE',   levels: 2, color: '#4fc3f7' },
+    epic:   { label: 'EPIC',   levels: 3, color: '#ce93d8' }
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 03_economy.js — upgrade offers, rarity rolls, pity timer, reroll sink.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+  var C = NR.CONFIG.economy;
+
+  // Rarity roll: 5% epic, 25% rare, 70% common (variable-ratio reward).
+  function rollRarity(rng) {
+    var r = rng.next();
+    if (r < 0.05) return 'epic';
+    if (r < 0.30) return 'rare';
+    return 'common';
+  }
+
+  function makeOffers(game) {
+    var s = game;
+    var pool = [];
+    for (var i = 0; i < NR.UPGRADES.length; i++) {
+      var u = NR.UPGRADES[i];
+      if (s.up[u.id] < u.max) pool.push(u);
+    }
+    if (pool.length === 0) return [];
+    s.rng.shuffle(pool);
+    var offers = [];
+    var n = Math.min(3, pool.length);
+    for (var k = 0; k < n; k++) {
+      var up = pool[k];
+      // Pity timer: after C.pityOffers offers taken without an epic, slot 0 is a guaranteed
+      // epic and the pity cycle resets the moment that epic is PRESENTED (declining it or
+      // rerolling starts a fresh cycle). This keeps pity bounded to [0, C.pityOffers].
+      var rarity;
+      if (k === 0 && s.pity >= C.pityOffers) { rarity = 'epic'; s.pity = 0; }
+      else rarity = rollRarity(s.rng);
+      var levels = Math.min(NR.RARITY[rarity].levels, up.max - s.up[up.id]);
+      offers.push({ id: up.id, name: up.name, desc: up.desc, rarity: rarity, levels: levels });
+    }
+    return offers;
+  }
+
+  function applyOffer(s, offer) {
+    var upDef = null;
+    for (var i = 0; i < NR.UPGRADES.length; i++) if (NR.UPGRADES[i].id === offer.id) upDef = NR.UPGRADES[i];
+    if (!upDef) return false;
+    var applied = 0;
+    for (var l = 0; l < offer.levels; l++) {
+      if (s.up[offer.id] < upDef.max) {
+        s.up[offer.id]++;
+        applied++;
+        if (offer.id === 'maxHp') {
+          s.player.maxHp += 20;
+          s.player.hp = Math.min(s.player.maxHp, s.player.hp + 20);
+        }
+      }
+    }
+    if (offer.rarity === 'epic') s.pity = 0; else s.pity++;
+    return applied > 0;
+  }
+
+  function choose(game, index) {
+    var s = game;
+    if (s.phase !== 'upgrade') return false;
+    var offer = s.offers[index];
+    if (!offer) return false; // out-of-range picks are ignored, never crash
+    applyOffer(s, offer);
+    s.hints.upgrade = true;
+    s.offers = [];
+    s.rerollsThisOffer = 0;
+    s.events.push({ t: 'upgrade', id: offer.id, rarity: offer.rarity });
+    NR.Waves.advance(s);
+    return true;
+  }
+
+  function reroll(game) {
+    var s = game;
+    if (s.phase !== 'upgrade') return false;
+    var cost = C.rerollBase + C.rerollStep * s.rerollsThisOffer;
+    if (s.credits < cost) return false; // economy sink cannot push credits negative
+    s.credits -= cost;
+    s.rerollsThisOffer++;
+    s.offers = makeOffers(s);
+    s.events.push({ t: 'reroll', cost: cost });
+    return true;
+  }
+
+  NR.Economy = { makeOffers: makeOffers, choose: choose, reroll: reroll, rollRarity: rollRarity, rerollCost: function (game) { return C.rerollBase + C.rerollStep * game.rerollsThisOffer; } };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 04_waves.js — spawn budgets, composition, telegraphed spawning, AI director.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+  var C = NR.CONFIG.wave;
+  var D = NR.CONFIG.director;
+  var E = NR.CONFIG.elite;
+
+  // Lite rubber-banding: steamrolling players get more pressure, struggling players less.
+  function directorMult(game) {
+    var s = game;
+    var hpRatio = s.player.maxHp > 0 ? s.player.hp / s.player.maxHp : 1;
+    if (s.timeSinceDamage > D.steamrollTime && hpRatio > D.steamrollHp) return D.steamrollMult;
+    if (hpRatio < D.hurtHp) return D.hurtMult;
+    return 1;
+  }
+
+  function budgetFor(game, wave) {
+    return Math.round((C.baseBudget + C.budgetPerWave * wave) * directorMult(game));
+  }
+
+  function spawnInterval(game) {
+    var i = C.spawnInterval - C.intervalPerWave * game.wave;
+    return Math.max(C.minInterval, i);
+  }
+
+  // Monotone composition unlocks (fixes the wave-2 shooter overweight — QA C-12/R-2):
+  // shooters ramp 15% → 25% → 30%, splitters ramp 0 → 10% → 20%.
+  function pickType(game) {
+    var n = game.wave, r = game.rng.next();
+    var sp = n < 3 ? 0 : (n === 3 ? 0.10 : 0.20);
+    var sh = n < 2 ? 0 : (n === 2 ? 0.15 : (n === 3 ? 0.25 : 0.30));
+    if (r < sp) return 'splitter';
+    if (r < sp + sh) return 'shooter';
+    return 'chaser';
+  }
+
+  // Edge position far enough from the player (spawn-abuse guard).
+  function edgePos(game) {
+    var s = game;
+    for (var tries = 0; tries < 8; tries++) {
+      var e = s.rng.next(), x, y;
+      if (e < 0.5) { x = 30 + s.rng.next() * (NR.WIDTH - 60); y = e < 0.25 ? 26 : NR.HEIGHT - 26; }
+      else { x = e < 0.75 ? 26 : NR.WIDTH - 26; y = 30 + s.rng.next() * (NR.HEIGHT - 60); }
+      var dx = x - s.player.x, dy = y - s.player.y;
+      if (dx * dx + dy * dy >= C.spawnProtect * C.spawnProtect || tries === 7) return { x: x, y: y };
+    }
+    return { x: 26, y: 26 };
+  }
+
+  // Budget is spent when the telegraph is placed; the enemy materializes C.telegraph seconds later.
+  function queueSpawn(game) {
+    var s = game;
+    var type = pickType(s);
+    var elite = s.wave >= E.fromWave && s.rng.next() < E.chance;
+    var t = NR.CONFIG.enemies[type];
+    s.budget -= t.cost;
+    var p = edgePos(s);
+    s.telegraphs.push({ x: p.x, y: p.y, type: type, elite: elite, t: C.telegraph, max: C.telegraph });
+  }
+
+  function updateSpawns(game) {
+    var s = game;
+    if (s.budget <= 0) return;
+    var alive = s.enemies.length + s.telegraphs.length;
+    if (alive >= C.maxAlive) return;
+    s.spawnT -= NR.TICK;
+    if (s.spawnT < -1) s.spawnT = -1; // bounded: blocked spawns cannot accumulate an instant burst
+    var guard = 0;
+    while (s.spawnT <= 0 && s.budget > 0 && s.enemies.length + s.telegraphs.length < C.maxAlive && guard < 8) {
+      queueSpawn(s);
+      if (s.rng.next() < C.burstChance) queueSpawn(s);
+      s.spawnT += Math.max(C.minInterval, spawnInterval(s) + s.rng.range(-0.15, 0.15));
+      guard++;
+    }
+  }
+
+  // Update telegraph timers and materialize ready spawns.
+  function updateTelegraphs(game) {
+    var s = game;
+    for (var i = s.telegraphs.length - 1; i >= 0; i--) {
+      var tg = s.telegraphs[i];
+      tg.t -= NR.TICK;
+      if (tg.t <= 0) {
+        NR.Entities.spawnEnemy(s, tg.type, tg.x, tg.y, tg.elite);
+        s.telegraphs.splice(i, 1);
+      }
+    }
+  }
+
+  function advance(game) {
+    var s = game;
+    s.wave++;
+    s.rerollsThisOffer = 0;
+    s.budget = budgetFor(s, s.wave);
+    s.spawnT = 0.6;
+    if ((s.wave - 1) % C.healEveryWaves === 0) {
+      s.player.hp = Math.min(s.player.maxHp, s.player.hp + C.healAmount);
+    }
+    s.phase = 'playing';
+    s.events.push({ t: 'wave', n: s.wave });
+  }
+
+  function clear(game) {
+    var s = game;
+    s.score += C.clearScore + C.clearScorePerWave * s.wave;
+    s.credits += C.clearCredits + C.clearCreditsPerWave * s.wave;
+    if (s.wave >= C.win) {
+      s.phase = 'win';
+      s.events.push({ t: 'win' });
+      return;
+    }
+    s.events.push({ t: 'waveClear', n: s.wave });
+    s.offers = NR.Economy.makeOffers(s);
+    if (s.offers.length === 0) advance(s);
+    else s.phase = 'upgrade';
+  }
+
+  function waveCleared(game) {
+    var s = game;
+    return s.phase === 'playing' && s.budget <= 0 && s.telegraphs.length === 0 && s.enemies.length === 0;
+  }
+
+  NR.Waves = {
+    budgetFor: budgetFor, updateSpawns: updateSpawns, updateTelegraphs: updateTelegraphs,
+    advance: advance, clear: clear, waveCleared: waveCleared, directorMult: directorMult
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 05_entities.js — player, enemies, bullets, orbs: movement, AI, collision. Pure logic.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+  var C = NR.CONFIG;
+  var W = NR.WIDTH, H = NR.HEIGHT, TICK = NR.TICK;
+
+  function spawnEnemy(s, type, x, y, elite) {
+    var t = C.enemies[type];
+    var hpScale = 1 + C.enemyHpPerWave * (s.wave - 1);
+    var spScale = 1 + C.enemySpeedPerWave * (s.wave - 1);
+    var hp = Math.round(t.hp * hpScale * (elite ? C.elite.hpMult : 1));
+    s.enemies.push({
+      id: s.eid++, type: type, x: x, y: y,
+      r: t.r * (elite ? C.elite.rMult : 1),
+      hp: hp, maxHp: hp,
+      speed: t.speed * spScale * (elite ? C.elite.speedMult : 1),
+      dmg: t.dmg, elite: !!elite,
+      fireT: 0.7 + s.rng.next() * 0.9, touchT: 0, flash: 0, pursuitT: 0
+    });
+  }
+
+  function damagePlayer(s, dmg, srcX, srcY) {
+    var p = s.player;
+    if (!(dmg > 0)) return false; // hostile non-positive damage cannot heal the player
+    if (p.inv > 0 || p.dashT > 0) return false;
+    p.hp -= dmg;
+    p.inv = C.damage.iframes; // oneshot protection
+    s.timeSinceDamage = 0;
+    if (typeof srcX === 'number') {
+      var dx = p.x - srcX, dy = p.y - srcY;
+      var d = Math.sqrt(dx * dx + dy * dy) || 1;
+      p.x = NR.clamp(p.x + (dx / d) * C.damage.knockback, p.r, W - p.r);
+      p.y = NR.clamp(p.y + (dy / d) * C.damage.knockback, p.r, H - p.r);
+    }
+    s.events.push({ t: 'hurt', x: p.x, y: p.y });
+    if (p.hp <= 0) {
+      p.hp = 0;
+      s.phase = 'gameover';
+      s.events.push({ t: 'lose' });
+    }
+    return true;
+  }
+
+  function killEnemy(s, e) {
+    var t = C.enemies[e.type];
+    var sm = e.elite ? C.elite.scoreMult : 1;
+    var cm = e.elite ? C.elite.creditMult : 1;
+    s.score += t.score * sm;
+    s.kills++;
+    var value = Math.round(t.credits * cm);
+    var a = s.rng.next() * Math.PI * 2, sp = 60 + s.rng.next() * 90;
+    s.orbs.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, value: value, r: C.orbs.r });
+    if (e.type === 'splitter') {
+      for (var i = 0; i < 2; i++) {
+        var an = s.rng.next() * Math.PI * 2;
+        spawnEnemy(s, 'mini',
+          NR.clamp(e.x + Math.cos(an) * 14, 8, W - 8),
+          NR.clamp(e.y + Math.sin(an) * 14, 8, H - 8), false);
+      }
+    }
+    s.events.push({ t: 'kill', x: e.x, y: e.y, type: e.type, elite: e.elite });
+  }
+
+  function updatePlayer(s, input) {
+    var p = s.player;
+    var ax = isFinite(input.ax) ? input.ax : 0; // hostile/non-finite aim input is treated as absent
+    var ay = isFinite(input.ay) ? input.ay : 0;
+    var al = Math.sqrt(ax * ax + ay * ay);
+    if (al > 0.001 && al < 1e9) { p.aimX = ax / al; p.aimY = ay / al; } // overflow guard: huge finite deltas are ignored too
+
+    var mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    var my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+    var ml = Math.sqrt(mx * mx + my * my);
+    if (ml > 0) { mx /= ml; my /= ml; }
+
+    p.dashCd = Math.max(0, p.dashCd - TICK);
+    p.inv = Math.max(0, p.inv - TICK);
+
+    if (input.dash && p.dashCd <= 0 && p.dashT <= 0) {
+      p.dashT = C.dash.dur;
+      p.dashCd = C.dash.cd * Math.pow(C.dash.cdPerLvl, s.up.dashCd);
+      if (ml > 0) { p.dx = mx; p.dy = my; } else { p.dx = p.aimX; p.dy = p.aimY; }
+      s.events.push({ t: 'dash', x: p.x, y: p.y });
+    }
+
+    if (p.dashT > 0) {
+      p.x += p.dx * C.dash.speed * TICK;
+      p.y += p.dy * C.dash.speed * TICK;
+      p.dashT = Math.max(0, p.dashT - TICK);
+      p.vx = p.dx * C.dash.speed; p.vy = p.dy * C.dash.speed;
+    } else {
+      var spd = p.speed * (1 + 0.10 * s.up.speed);
+      p.x += mx * spd * TICK;
+      p.y += my * spd * TICK;
+      p.vx = ml > 0 ? mx * spd : 0;
+      p.vy = ml > 0 ? my * spd : 0;
+    }
+    // Hard clamp: no input, dash or knockback can push the player out of the arena.
+    p.x = NR.clamp(p.x, p.r, W - p.r);
+    p.y = NR.clamp(p.y, p.r, H - p.r);
+
+    p.fireCd = Math.max(0, p.fireCd - TICK);
+    if (input.fire && p.fireCd <= 0) {
+      p.fireCd = C.fire.cd * Math.pow(C.fire.cdPerLvl, s.up.fireRate);
+      s.bullets.push({
+        x: p.x + p.aimX * 14, y: p.y + p.aimY * 14,
+        vx: p.aimX * C.fire.speed, vy: p.aimY * C.fire.speed,
+        r: C.bullet.r, life: C.bullet.life, foe: false,
+        dmg: C.fire.dmg * (1 + C.fire.dmgPerLvl * s.up.damage),
+        pierce: s.up.pierce, hit: []
+      });
+      s.events.push({ t: 'shoot', x: p.x, y: p.y, dx: p.aimX, dy: p.aimY });
+    }
+  }
+
+  function updateEnemies(s) {
+    var p = s.player, es = s.enemies, i, e;
+    for (i = 0; i < es.length; i++) {
+      e = es[i];
+      var dx = p.x - e.x, dy = p.y - e.y;
+      var d = Math.sqrt(dx * dx + dy * dy) || 1;
+      e.flash = Math.max(0, e.flash - TICK);
+      e.touchT = Math.max(0, e.touchT - TICK);
+      // Pursuit ramp (balance R-1): chasers gain speed the longer they actively pursue,
+      // so pure out-ranging stops being safe. +6%/s, capped +75%.
+      var speedNow = e.speed;
+      if (e.type === 'chaser' || e.type === 'mini') {
+        if (d < 400) e.pursuitT += TICK;
+        speedNow = e.speed * (1 + Math.min(0.75, 0.06 * e.pursuitT));
+      }
+      if (e.type === 'shooter') {
+        var band = d > 260 ? 1 : (d < 200 ? -1 : 0);
+        var strafe = Math.sin((s.tick + e.id * 37) / 42);
+        e.x += (dx / d) * band * e.speed * TICK - (dy / d) * strafe * e.speed * 0.6 * TICK;
+        e.y += (dy / d) * band * e.speed * TICK + (dx / d) * strafe * e.speed * 0.6 * TICK;
+        e.fireT -= TICK;
+        if (e.fireT <= 0 && d < 520) {
+          e.fireT = 1.4;
+          // lead the shot at a moving player: punishes linear kiting (balance R-1)
+          var moving = Math.abs(p.vx) + Math.abs(p.vy) > 80;
+          var tx = moving ? p.x + p.vx * 0.25 : p.x;
+          var ty = moving ? p.y + p.vy * 0.25 : p.y;
+          var bdx = tx - e.x, bdy = ty - e.y;
+          var bd = Math.sqrt(bdx * bdx + bdy * bdy) || 1;
+          s.bullets.push({
+            x: e.x, y: e.y, vx: (bdx / bd) * C.bullet.foeSpeed, vy: (bdy / bd) * C.bullet.foeSpeed,
+            r: C.bullet.foeR, life: C.bullet.foeLife, foe: true, dmg: e.dmg, pierce: 0, hit: []
+          });
+        }
+      } else {
+        e.x += (dx / d) * speedNow * TICK;
+        e.y += (dy / d) * speedNow * TICK;
+      }
+      if (d < e.r + p.r && e.touchT <= 0 && damagePlayer(s, e.dmg, e.x, e.y)) e.touchT = 0.6;
+    }
+    // Light pairwise separation so enemies do not stack into one pixel.
+    for (i = 0; i < es.length; i++) {
+      for (var j = i + 1; j < es.length; j++) {
+        var o = es[j];
+        var ddx = o.x - es[i].x, ddy = o.y - es[i].y;
+        var dd = Math.sqrt(ddx * ddx + ddy * ddy);
+        var minD = es[i].r + o.r;
+        if (dd > 0.001 && dd < minD) {
+          var push = (minD - dd) * 0.3 / dd;
+          es[i].x -= ddx * push; es[i].y -= ddy * push;
+          o.x += ddx * push; o.y += ddy * push;
+        }
+      }
+    }
+    for (i = 0; i < es.length; i++) {
+      e = es[i];
+      e.x = NR.clamp(e.x, e.r, W - e.r);
+      e.y = NR.clamp(e.y, e.r, H - e.r);
+    }
+  }
+
+  // Bullet magnetism (favor the shooter): player bullets curve gently toward nearby targets.
+  function magnetize(s, b) {
+    if (s.up.magnet <= 0) return;
+    var es = s.enemies, best = null, bestD = C.fire.magnetRange;
+    for (var i = 0; i < es.length; i++) {
+      var dx = es[i].x - b.x, dy = es[i].y - b.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < bestD) { bestD = d; best = es[i]; }
+    }
+    if (!best || bestD < 1) return;
+    var vd = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1;
+    var vx = b.vx / vd, vy = b.vy / vd;
+    var tx = (best.x - b.x) / bestD, ty = (best.y - b.y) / bestD;
+    var dot = vx * tx + vy * ty;
+    if (dot < C.fire.magnetDot) return; // only curve toward targets roughly ahead
+    var cross = vx * ty - vy * tx;
+    var turn = (C.fire.magnetBase + C.fire.magnetPerLvl * s.up.magnet) * TICK * (cross > 0 ? 1 : -1);
+    var cos = Math.cos(turn), sin = Math.sin(turn);
+    var nvx = vx * cos - vy * sin, nvy = vx * sin + vy * cos;
+    b.vx = nvx * vd; b.vy = nvy * vd;
+  }
+
+  function updateBullets(s) {
+    var p = s.player, dead = [], b, i, j;
+    for (i = 0; i < s.bullets.length; i++) {
+      b = s.bullets[i];
+      b.x += b.vx * TICK; b.y += b.vy * TICK;
+      b.life -= TICK;
+      if (b.life <= 0 || b.x < -20 || b.x > W + 20 || b.y < -20 || b.y > H + 20) { dead.push(b); continue; }
+      if (b.foe) {
+        if (p.inv <= 0 && p.dashT <= 0 && Math.sqrt((b.x - p.x) * (b.x - p.x) + (b.y - p.y) * (b.y - p.y)) < b.r + p.r) {
+          if (damagePlayer(s, b.dmg, b.x, b.y)) dead.push(b);
+        }
+      } else {
+        magnetize(s, b);
+        var removed = false;
+        for (j = 0; j < s.enemies.length; j++) {
+          var e = s.enemies[j];
+          if (e.hp <= 0) continue; // already killed this tick by another bullet
+          if (b.hit.indexOf(e.id) >= 0) continue;
+          if (Math.sqrt((b.x - e.x) * (b.x - e.x) + (b.y - e.y) * (b.y - e.y)) >= b.r + e.r) continue;
+          if (b.dmg <= 0) { dead.push(b); removed = true; break; } // hostile/negative dmg cannot heal
+          e.hp = Math.max(0, e.hp - b.dmg);
+          e.flash = 0.1;
+          b.hit.push(e.id);
+          s.events.push({ t: 'hit', x: b.x, y: b.y });
+          if (e.hp <= 0) killEnemy(s, e);
+          if (b.hit.length > b.pierce) { dead.push(b); removed = true; break; }
+        }
+        if (removed) continue;
+      }
+    }
+    var alive = [];
+    for (i = 0; i < s.bullets.length; i++) if (dead.indexOf(s.bullets[i]) < 0) alive.push(s.bullets[i]);
+    s.bullets = alive;
+    var aliveE = [];
+    for (i = 0; i < s.enemies.length; i++) if (s.enemies[i].hp > 0) aliveE.push(s.enemies[i]);
+    s.enemies = aliveE;
+  }
+
+  function updateOrbs(s) {
+    var p = s.player, o, i;
+    var mult = 1 + 0.25 * s.up.greed;
+    for (i = 0; i < s.orbs.length; i++) {
+      o = s.orbs[i];
+      var dx = p.x - o.x, dy = p.y - o.y;
+      var d = Math.sqrt(dx * dx + dy * dy) || 1;
+      o.vx *= C.orbs.damp; o.vy *= C.orbs.damp;
+      if (d < C.orbs.magnetRange) {
+        var sp = 120 + (C.orbs.magnetRange - d) * 2.5;
+        o.vx = (dx / d) * sp; o.vy = (dy / d) * sp;
+      }
+      o.x += o.vx * TICK; o.y += o.vy * TICK;
+      o.x = NR.clamp(o.x, o.r, W - o.r);
+      o.y = NR.clamp(o.y, o.r, H - o.r);
+      var d2 = Math.sqrt((p.x - o.x) * (p.x - o.x) + (p.y - o.y) * (p.y - o.y));
+      if (d2 < p.r + o.r) { // pickup measured after the orb moved (C-11)
+        s.credits += Math.round(o.value * mult);
+        o.got = true;
+        s.hints.orb = true;
+        s.events.push({ t: 'orb', x: o.x, y: o.y });
+      }
+    }
+    var alive = [];
+    for (i = 0; i < s.orbs.length; i++) if (!s.orbs[i].got) alive.push(s.orbs[i]);
+    s.orbs = alive;
+  }
+
+  NR.Entities = {
+    spawnEnemy: spawnEnemy, damagePlayer: damagePlayer, killEnemy: killEnemy,
+    updatePlayer: updatePlayer, updateEnemies: updateEnemies,
+    updateBullets: updateBullets, updateOrbs: updateOrbs
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 06_game.js — game state container, fixed-step update, phases, events.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+  var TICK = NR.TICK, C = NR.CONFIG;
+  var PHASES = ['playing', 'upgrade', 'paused', 'gameover', 'win'];
+
+  function init(s, seed, opts) {
+    opts = opts || {};
+    s.seed = seed >>> 0;
+    s.rng = NR.makeRng(s.seed);
+    s.eid = 1;
+    s.tick = 0;
+    s.time = 0;
+    s.phase = 'playing';
+    s.prevPhase = null;
+    s.wave = opts.wave > 1 ? NR.clamp(Math.floor(opts.wave), 1, C.wave.win) : 1;
+    s.enemies = []; s.bullets = []; s.orbs = []; s.telegraphs = [];
+    s.credits = 0; s.score = 0; s.kills = 0;
+    s.pity = 0; s.rerollsThisOffer = 0; s.offers = [];
+    s.up = { fireRate: 0, damage: 0, speed: 0, pierce: 0, maxHp: 0, dashCd: 0, magnet: 0, greed: 0 };
+    s.player = {
+      x: NR.WIDTH / 2, y: NR.HEIGHT / 2, r: C.player.r,
+      hp: C.player.hp, maxHp: C.player.hp, speed: C.player.speed,
+      aimX: 1, aimY: 0, fireCd: 0, dashCd: 0, dashT: 0, dx: 0, dy: 0, inv: 0,
+      vx: 0, vy: 0
+    };
+    s.timeSinceDamage = 0;
+    s.events = [];
+    s.hints = { fire: false, dash: false, orb: false, upgrade: false };
+    s.budget = NR.Waves.budgetFor(s, s.wave);
+    s.spawnT = 0.5;
+    return s;
+  }
+
+  function createGame(seed, opts) {
+    var s = {};
+    init(s, seed, opts);
+
+    function update(input) {
+      input = input || {};
+      s.tick++;
+      s.time = s.tick * TICK;
+      if (s.phase === 'paused') {
+        if (input.pause) { s.phase = s.prevPhase || 'playing'; s.prevPhase = null; }
+        return;
+      }
+      if (input.pause && (s.phase === 'playing' || s.phase === 'upgrade')) {
+        s.prevPhase = s.phase;
+        s.phase = 'paused';
+        return;
+      }
+      if (s.phase === 'upgrade') {
+        if (input.reroll) NR.Economy.reroll(s);
+        var pi = input.pickUpgrade;
+        if (typeof pi === 'number' && pi >= 0) NR.Economy.choose(s, pi);
+        return;
+      }
+      if (s.phase !== 'playing') return; // gameover / win: frozen, dead entities never act
+      s.timeSinceDamage += TICK;
+      NR.Entities.updatePlayer(s, input);
+      NR.Waves.updateSpawns(s);
+      NR.Waves.updateTelegraphs(s);
+      NR.Entities.updateEnemies(s);
+      NR.Entities.updateBullets(s);
+      NR.Entities.updateOrbs(s);
+      if (NR.Waves.waveCleared(s)) NR.Waves.clear(s);
+    }
+
+    function pause() {
+      if (s.phase === 'playing' || s.phase === 'upgrade') {
+        s.prevPhase = s.phase;
+        s.phase = 'paused';
+        return true;
+      }
+      return false;
+    }
+
+    function resume() {
+      if (s.phase === 'paused') {
+        s.phase = s.prevPhase || 'playing';
+        s.prevPhase = null;
+        return true;
+      }
+      return false;
+    }
+
+    function restart(seed, opts) { return init(s, seed, opts); }
+
+    function drainEvents() { return s.events.splice(0, s.events.length); }
+
+    return { state: s, update: update, pause: pause, resume: resume, restart: restart, drainEvents: drainEvents };
+  }
+
+  NR.PHASES = PHASES;
+  NR.createGame = createGame;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 07_invariants.js — runtime invariant checker + validated serialize/deserialize.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+  var PHASES = NR.PHASES, UPGRADES = NR.UPGRADES, ETYPES = Object.keys(NR.CONFIG.enemies);
+
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+
+  // Returns a list of violation strings; empty means the state is valid.
+  function checkInvariants(s) {
+    var v = [];
+    function bad(msg) { v.push(msg); }
+
+    if (PHASES.indexOf(s.phase) < 0) bad('phase=' + s.phase);
+    if (!isNum(s.player.hp) || s.player.hp < 0 || s.player.hp > s.player.maxHp) bad('hp=' + s.player.hp);
+    if (!Number.isInteger(s.credits) || s.credits < 0) bad('credits=' + s.credits);
+    if (!Number.isInteger(s.wave) || s.wave < 1 || s.wave > NR.CONFIG.wave.win) bad('wave=' + s.wave);
+    if (!isNum(s.score) || s.score < 0) bad('score=' + s.score);
+    if (!Number.isInteger(s.kills) || s.kills < 0) bad('kills=' + s.kills);
+    if (!Number.isInteger(s.pity) || s.pity < 0 || s.pity > NR.CONFIG.economy.pityOffers) bad('pity=' + s.pity);
+
+    var p = s.player;
+    if (!isNum(p.x) || !isNum(p.y) || p.x < p.r - 0.01 || p.x > NR.WIDTH - p.r + 0.01 ||
+        p.y < p.r - 0.01 || p.y > NR.HEIGHT - p.r + 0.01) bad('player bounds ' + p.x + ',' + p.y);
+    if (p.dashCd < 0 || p.inv < 0 || p.dashT < 0) bad('player timers negative');
+    var aimLen = Math.sqrt(p.aimX * p.aimX + p.aimY * p.aimY);
+    if (aimLen < 0.99 || aimLen > 1.01) bad('aim not unit length: ' + aimLen);
+    if (!isNum(p.vx) || !isNum(p.vy)) bad('player velocity nonfinite');
+
+    for (var u = 0; u < UPGRADES.length; u++) {
+      var id = UPGRADES[u].id;
+      if (!Number.isInteger(s.up[id]) || s.up[id] < 0 || s.up[id] > UPGRADES[u].max) bad('up.' + id + '=' + s.up[id]);
+    }
+
+    var maxId = s.eid;
+    var seenIds = {};
+    for (var i = 0; i < s.enemies.length; i++) {
+      var e = s.enemies[i];
+      if (e.hp <= 0) bad('dead enemy in list id=' + e.id);
+      if (e.hp > e.maxHp) bad('enemy healed past maxHp id=' + e.id + ' hp=' + e.hp + '/' + e.maxHp);
+      if (seenIds[e.id]) bad('duplicate enemy id ' + e.id);
+      seenIds[e.id] = true;
+      if (!isNum(e.x) || !isNum(e.y) || e.x < e.r - 0.01 || e.x > NR.WIDTH - e.r + 0.01 ||
+          e.y < e.r - 0.01 || e.y > NR.HEIGHT - e.r + 0.01) bad('enemy bounds id=' + e.id);
+      if (ETYPES.indexOf(e.type) < 0) bad('enemy type=' + e.type);
+      if (!isNum(e.hp) || !isNum(e.speed) || !isNum(e.dmg)) bad('enemy nonfinite id=' + e.id);
+      if (e.id >= maxId) bad('enemy id beyond eid counter');
+    }
+    for (var b = 0; b < s.bullets.length; b++) {
+      var bl = s.bullets[b];
+      if (!isNum(bl.x) || !isNum(bl.y) || !isNum(bl.vx) || !isNum(bl.vy)) bad('bullet nonfinite idx=' + b);
+      if (typeof bl.foe !== 'boolean') bad('bullet foe flag');
+      if (!isNum(bl.dmg) || bl.dmg <= 0) bad('bullet dmg=' + bl.dmg);
+    }
+    for (var o = 0; o < s.orbs.length; o++) {
+      var ob = s.orbs[o];
+      if (!isNum(ob.x) || !isNum(ob.y)) bad('orb nonfinite idx=' + o);
+      if (!Number.isInteger(ob.value) || ob.value <= 0) bad('orb value=' + ob.value);
+    }
+    for (var t = 0; t < s.telegraphs.length; t++) {
+      var tg = s.telegraphs[t];
+      if (ETYPES.indexOf(tg.type) < 0) bad('telegraph type=' + tg.type);
+      if (!isNum(tg.t) || tg.t < -0.001 || tg.t > tg.max + 0.001) bad('telegraph t=' + tg.t);
+    }
+    if (!isNum(s.spawnT) || s.spawnT < -1.001 || s.spawnT > 60) bad('spawnT=' + s.spawnT);
+    if (s.phase === 'upgrade') {
+      if (!s.offers.length) bad('upgrade phase with no offers');
+      for (var f = 0; f < s.offers.length; f++) {
+        var of = s.offers[f];
+        var def = null;
+        for (var q = 0; q < UPGRADES.length; q++) if (UPGRADES[q].id === of.id) def = UPGRADES[q];
+        if (!def) bad('offer bad id=' + of.id);
+        else if (s.up[of.id] >= def.max) bad('offer for maxed upgrade ' + of.id);
+        if (NR.RARITY[of.rarity] === undefined) bad('offer rarity=' + of.rarity);
+        if (!Number.isInteger(of.levels) || of.levels < 1) bad('offer levels=' + of.levels);
+      }
+      for (var f2 = 0; f2 < s.offers.length; f2++)
+        for (var f3 = f2 + 1; f3 < s.offers.length; f3++)
+          if (s.offers[f2].id === s.offers[f3].id) bad('duplicate offer ' + s.offers[f2].id);
+    }
+    return v;
+  }
+
+  // ---- serialize / deserialize (explicit field whitelist; never trusts input shape) ----
+  function num(val, name) {
+    if (typeof val !== 'number' || !isFinite(val)) throw new Error('deserialize: ' + name + ' not finite number');
+    return val;
+  }
+  function int(val, name, lo, hi) {
+    var n = num(val, name);
+    if (!Number.isInteger(val)) throw new Error('deserialize: ' + name + ' not integer');
+    if (n < lo || n > hi) throw new Error('deserialize: ' + name + ' out of range');
+    return n;
+  }
+  function bool(val, name) {
+    if (typeof val !== 'boolean') throw new Error('deserialize: ' + name + ' not boolean');
+    return val;
+  }
+
+  function serializeGame(s) {
+    return {
+      v: 1, seed: s.seed, rngA: s.rng.a >>> 0, eid: s.eid,
+      tick: s.tick, time: s.time, phase: s.phase, prevPhase: s.prevPhase,
+      wave: s.wave, budget: s.budget, spawnT: s.spawnT,
+      credits: s.credits, score: s.score, kills: s.kills,
+      pity: s.pity, rerollsThisOffer: s.rerollsThisOffer, timeSinceDamage: s.timeSinceDamage,
+      up: JSON.parse(JSON.stringify(s.up)),
+      offers: JSON.parse(JSON.stringify(s.offers)),
+      hints: JSON.parse(JSON.stringify(s.hints)),
+      player: {
+        x: s.player.x, y: s.player.y, r: s.player.r, hp: s.player.hp, maxHp: s.player.maxHp,
+        speed: s.player.speed, aimX: s.player.aimX, aimY: s.player.aimY,
+        fireCd: s.player.fireCd, dashCd: s.player.dashCd, dashT: s.player.dashT,
+        dx: s.player.dx, dy: s.player.dy, inv: s.player.inv,
+        vx: s.player.vx, vy: s.player.vy
+      },
+      enemies: s.enemies.map(function (e) {
+        return { id: e.id, type: e.type, x: e.x, y: e.y, r: e.r, hp: e.hp, maxHp: e.maxHp,
+          speed: e.speed, dmg: e.dmg, elite: e.elite, fireT: e.fireT, touchT: e.touchT, flash: e.flash,
+          pursuitT: e.pursuitT };
+      }),
+      bullets: s.bullets.map(function (b) {
+        return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, r: b.r, life: b.life, foe: b.foe,
+          dmg: b.dmg, pierce: b.pierce, hit: b.hit.slice() };
+      }),
+      orbs: s.orbs.map(function (o) { return { x: o.x, y: o.y, vx: o.vx, vy: o.vy, value: o.value, r: o.r }; }),
+      telegraphs: s.telegraphs.map(function (t) {
+        return { x: t.x, y: t.y, type: t.type, elite: t.elite, t: t.t, max: t.max };
+      })
+    };
+  }
+
+  function deserializeGame(obj) {
+    if (!obj || obj.v !== 1) throw new Error('deserialize: bad version');
+    var api = NR.createGame(obj.seed >>> 0);
+    var s = api.state;
+    s.eid = int(obj.eid, 'eid', 1, 1e9);
+    s.tick = int(obj.tick, 'tick', 0, 1e9);
+    s.time = num(obj.time, 'time');
+    if (PHASES.indexOf(obj.phase) < 0) throw new Error('deserialize: phase ' + obj.phase);
+    s.phase = obj.phase;
+    if (obj.prevPhase !== null && obj.prevPhase !== undefined) {
+      if (PHASES.indexOf(obj.prevPhase) < 0) throw new Error('deserialize: prevPhase');
+      s.prevPhase = obj.prevPhase;
+    }
+    s.wave = int(obj.wave, 'wave', 1, NR.CONFIG.wave.win);
+    s.budget = int(obj.budget, 'budget', -10, 1e6); // queue cost can legitimately overshoot by a few points
+    s.spawnT = num(obj.spawnT, 'spawnT');
+    if (s.spawnT < -1 || s.spawnT > 60) throw new Error('deserialize: spawnT out of range');
+    s.credits = int(obj.credits, 'credits', 0, 1e9);
+    s.score = num(obj.score, 'score');
+    s.kills = int(obj.kills, 'kills', 0, 1e9);
+    s.pity = int(obj.pity, 'pity', 0, NR.CONFIG.economy.pityOffers);
+    s.rerollsThisOffer = int(obj.rerollsThisOffer, 'rerollsThisOffer', 0, 1e6);
+    s.timeSinceDamage = num(obj.timeSinceDamage, 'timeSinceDamage');
+
+    for (var u = 0; u < UPGRADES.length; u++) {
+      var id = UPGRADES[u].id;
+      if (!obj.up || !Number.isInteger(obj.up[id])) throw new Error('deserialize: up.' + id);
+      if (obj.up[id] < 0 || obj.up[id] > UPGRADES[u].max) throw new Error('deserialize: up.' + id + ' range');
+      s.up[id] = obj.up[id];
+    }
+
+    var p = obj.player, sp = s.player;
+    ['x', 'y', 'r', 'hp', 'maxHp', 'speed', 'aimX', 'aimY', 'fireCd', 'dashCd', 'dashT', 'dx', 'dy', 'inv', 'vx', 'vy']
+      .forEach(function (k) { sp[k] = num(p ? p[k] : undefined, 'player.' + k); });
+    if (sp.hp < 0 || sp.hp > sp.maxHp) throw new Error('deserialize: player.hp bounds');
+    var aimLen = Math.sqrt(sp.aimX * sp.aimX + sp.aimY * sp.aimY);
+    if (aimLen < 0.99 || aimLen > 1.01) throw new Error('deserialize: aim not unit length');
+
+    if (!Array.isArray(obj.enemies) || !Array.isArray(obj.bullets) ||
+        !Array.isArray(obj.orbs) || !Array.isArray(obj.telegraphs)) throw new Error('deserialize: arrays missing');
+    var seenIds = {};
+    s.enemies = obj.enemies.map(function (e, i) {
+      if (ETYPES.indexOf(e.type) < 0) throw new Error('deserialize: enemy type');
+      var out = {
+        id: int(e.id, 'enemy.id', 1, 1e9), type: e.type,
+        x: num(e.x, 'enemy.x'), y: num(e.y, 'enemy.y'),
+        r: num(e.r, 'enemy.r'), hp: num(e.hp, 'enemy.hp'), maxHp: num(e.maxHp, 'enemy.maxHp'),
+        speed: num(e.speed, 'enemy.speed'),
+        dmg: num(e.dmg, 'enemy.dmg'), elite: bool(e.elite, 'enemy.elite'),
+        fireT: num(e.fireT, 'enemy.fireT'), touchT: num(e.touchT, 'enemy.touchT'),
+        flash: num(e.flash, 'enemy.flash'),
+        pursuitT: num(e.pursuitT, 'enemy.pursuitT')
+      };
+      if (out.hp <= 0) throw new Error('deserialize: dead enemy');
+      if (out.hp > out.maxHp) throw new Error('deserialize: enemy healed past maxHp');
+      if (seenIds[out.id]) throw new Error('deserialize: duplicate enemy id ' + out.id);
+      seenIds[out.id] = true;
+      if (out.x < out.r - 0.01 || out.x > NR.WIDTH - out.r + 0.01 ||
+          out.y < out.r - 0.01 || out.y > NR.HEIGHT - out.r + 0.01) throw new Error('deserialize: enemy bounds');
+      return out;
+    });
+    s.bullets = obj.bullets.map(function (b) {
+      if (!Array.isArray(b.hit)) throw new Error('deserialize: bullet.hit');
+      var dmg = num(b.dmg, 'bullet.dmg');
+      if (dmg <= 0) throw new Error('deserialize: bullet dmg must be positive');
+      return {
+        x: num(b.x, 'bullet.x'), y: num(b.y, 'bullet.y'),
+        vx: num(b.vx, 'bullet.vx'), vy: num(b.vy, 'bullet.vy'),
+        r: num(b.r, 'bullet.r'), life: num(b.life, 'bullet.life'),
+        foe: bool(b.foe, 'bullet.foe'), dmg: dmg,
+        pierce: int(b.pierce, 'bullet.pierce', 0, 10),
+        hit: b.hit.map(function (h) { return int(h, 'bullet.hitItem', 1, 1e9); })
+      };
+    });
+    s.orbs = obj.orbs.map(function (o) {
+      return { x: num(o.x, 'orb.x'), y: num(o.y, 'orb.y'), vx: num(o.vx, 'orb.vx'),
+        vy: num(o.vy, 'orb.vy'), value: int(o.value, 'orb.value', 1, 1e6), r: num(o.r, 'orb.r') };
+    });
+    s.telegraphs = obj.telegraphs.map(function (t) {
+      if (ETYPES.indexOf(t.type) < 0) throw new Error('deserialize: telegraph type');
+      return { x: num(t.x, 'tg.x'), y: num(t.y, 'tg.y'), type: t.type,
+        elite: bool(t.elite, 'tg.elite'), t: num(t.t, 'tg.t'), max: num(t.max, 'tg.max') };
+    });
+
+    if (obj.offers !== undefined && obj.offers !== null) {
+      if (!Array.isArray(obj.offers)) throw new Error('deserialize: offers');
+      s.offers = obj.offers.map(function (of) {
+        var def = null;
+        for (var q = 0; q < UPGRADES.length; q++) if (UPGRADES[q].id === of.id) def = UPGRADES[q];
+        if (!def) throw new Error('deserialize: offer id');
+        if (NR.RARITY[of.rarity] === undefined) throw new Error('deserialize: offer rarity');
+        return { id: of.id, name: String(of.name), desc: String(of.desc),
+          rarity: of.rarity, levels: int(of.levels, 'offer.levels', 1, 3) };
+      });
+      if (s.phase === 'upgrade' && s.offers.length === 0) throw new Error('deserialize: upgrade phase needs offers');
+    }
+
+    if (obj.hints) {
+      ['fire', 'dash', 'orb', 'upgrade'].forEach(function (k) {
+        if (typeof obj.hints[k] !== 'boolean') throw new Error('deserialize: hints.' + k);
+        s.hints[k] = obj.hints[k];
+      });
+    }
+    s.rng.a = int(obj.rngA, 'rngA', 0, 4294967295) >>> 0;
+
+    var viol = checkInvariants(s);
+    if (viol.length) throw new Error('deserialize: invariant violations: ' + viol.join('; '));
+    return api;
+  }
+
+  NR.checkInvariants = checkInvariants;
+  NR.serializeGame = serializeGame;
+  NR.deserializeGame = deserializeGame;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 10_input.js — keyboard/mouse → input snapshot, with dash buffering and one-shot edges.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+  var TICK = NR.TICK;
+
+  NR.Input = {
+    attach: function (canvas) {
+      var st = {
+        keys: {},
+        mouseX: 480, mouseY: 300,
+        fireHeld: false,
+        dashBuf: 0,            // seconds remaining on the dash input buffer
+        pauseEdge: false,
+        pickEdge: -1,
+        rerollEdge: false,
+        pickByClick: -1
+      };
+
+      function keyToMove(k) {
+        switch (k) {
+          case 'w': case 'arrowup': return 'up';
+          case 's': case 'arrowdown': return 'down';
+          case 'a': case 'arrowleft': return 'left';
+          case 'd': case 'arrowright': return 'right';
+        }
+        return null;
+      }
+
+      window.addEventListener('keydown', function (ev) {
+        var k = (ev.key || '').toLowerCase();
+        if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) ev.preventDefault();
+        if (k === ' ') { st.dashBuf = 0.12; return; }
+        if (k === 'p' || k === 'escape') { st.pauseEdge = true; return; }
+        if (k === 'e') { st.rerollEdge = true; return; }
+        if (k === '1' || k === '2' || k === '3') { st.pickEdge = Number(k) - 1; return; }
+        if (keyToMove(k)) { st.keys[keyToMove(k)] = true; }
+      });
+      window.addEventListener('keyup', function (ev) {
+        var k = (ev.key || '').toLowerCase();
+        if (keyToMove(k)) st.keys[keyToMove(k)] = false;
+      });
+      window.addEventListener('mousemove', function (ev) {
+        var r = canvas.getBoundingClientRect();
+        st.mouseX = (ev.clientX - r.left) * (NR.WIDTH / r.width);
+        st.mouseY = (ev.clientY - r.top) * (NR.HEIGHT / r.height);
+      });
+      canvas.addEventListener('mousedown', function (ev) {
+        if (ev.button === 0) st.fireHeld = true;
+      });
+      window.addEventListener('mouseup', function (ev) {
+        if (ev.button === 0) st.fireHeld = false;
+      });
+      canvas.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      // Focus lost mid-keypress must not leave movement stuck after resume.
+      window.addEventListener('blur', function () {
+        st.keys = {};
+        st.fireHeld = false;
+        st.dashBuf = 0;
+      });
+
+      // Called before each game tick: decrements the dash buffer.
+      st.beginTick = function () {
+        if (st.dashBuf > 0) st.dashBuf = Math.max(0, st.dashBuf - TICK);
+      };
+
+      // Snapshot consumed by game.update(); one-shot edges survive exactly one tick.
+      // ax/ay are the aim DELTA from the player (world coords), so callers pass the origin.
+      st.snapshot = function (originX, originY) {
+        return {
+          up: !!st.keys.up, down: !!st.keys.down, left: !!st.keys.left, right: !!st.keys.right,
+          ax: st.mouseX - (originX || 0), ay: st.mouseY - (originY || 0),
+          fire: st.fireHeld,
+          dash: st.dashBuf > 0,
+          pause: st.pauseEdge,
+          pickUpgrade: st.pickEdge >= 0 ? st.pickEdge : st.pickByClick,
+          reroll: st.rerollEdge
+        };
+      };
+
+      // Called after all ticks this frame: clears one-shot edges.
+      st.endTick = function () {
+        st.pauseEdge = false;
+        st.pickEdge = -1;
+        st.pickByClick = -1;
+        st.rerollEdge = false;
+      };
+      return st;
+    }
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 11_audio.js — procedural WebAudio SFX: voice cap, distance attenuation, ducking. No assets.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+
+  NR.Audio = {
+    make: function () {
+      var ctx = null, master = null, duck = null, noiseBuf = null;
+      var voiceStamps = [], MAX_VOICES = 24, duckUntil = 0;
+      var volume = 0.8, enabled = true;
+
+      // Rolling 1 s window instead of a decrement counter — immune to background-tab timer
+      // throttling (QA C-6).
+      function voices() {
+        var nowMs = Date.now();
+        while (voiceStamps.length && nowMs - voiceStamps[0] > 1000) voiceStamps.shift();
+        return voiceStamps.length;
+      }
+      function stampVoice() { voiceStamps.push(Date.now()); }
+
+      function ensure() {
+        if (ctx) return true;
+        try {
+          var AC = G.AudioContext || G.webkitAudioContext;
+          if (!AC) return false;
+          ctx = new AC();
+          duck = ctx.createGain();
+          master = ctx.createGain();
+          master.gain.value = volume;
+          duck.connect(master);
+          master.connect(ctx.destination);
+          var len = ctx.sampleRate * 1;
+          noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+          var data = noiseBuf.getChannelData(0);
+          for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          return true;
+        } catch (e) {
+          ctx = null;
+          return false;
+        }
+      }
+
+      function resume() {
+        if (ensure() && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+      }
+
+      function now() { return ctx ? ctx.currentTime : 0; }
+
+      // Attenuate by distance to the listener (lite occlusion) + duck if an explosion is active.
+      function outGain(base, dist) {
+        var g = ctx.createGain();
+        var att = 1;
+        if (typeof dist === 'number') att = NR.clamp(1 - dist / 700, 0.15, 1);
+        var v = base * att;
+        if (now() < duckUntil) v *= 0.4;
+        g.gain.value = v;
+        g.connect(duck);
+        return g;
+      }
+
+      function osc(type, f0, f1, dur, base, dist, delay) {
+        if (!ensure() || !enabled) return;
+        if (voices() >= MAX_VOICES && base < 0.2) return; // prioritization: drop quiet sounds first
+        try {
+          var t = now() + (delay || 0);
+          var o = ctx.createOscillator();
+          var g = outGain(base, dist);
+          o.type = type;
+          o.frequency.setValueAtTime(f0, t);
+          if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+          g.gain.setValueAtTime(g.gain.value, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g);
+          o.start(t);
+          o.stop(t + dur + 0.02);
+          stampVoice();
+        } catch (e) {}
+      }
+
+      function noise(dur, base, dist, filterFreq, sweepTo) {
+        if (!ensure() || !enabled) return;
+        if (voices() >= MAX_VOICES && base < 0.2) return;
+        try {
+          var t = now();
+          var src = ctx.createBufferSource();
+          src.buffer = noiseBuf;
+          var g = outGain(base, dist);
+          g.gain.setValueAtTime(g.gain.value, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          var f = ctx.createBiquadFilter();
+          f.type = 'lowpass';
+          f.frequency.setValueAtTime(filterFreq, t);
+          if (sweepTo) f.frequency.exponentialRampToValueAtTime(Math.max(40, sweepTo), t + dur);
+          src.connect(f); f.connect(g);
+          src.start(t);
+          src.stop(t + dur + 0.02);
+          stampVoice();
+        } catch (e) {}
+      }
+
+      function play(ev, listener) {
+        var dist;
+        if (listener && typeof ev.x === 'number') {
+          dist = Math.hypot(ev.x - listener.x, ev.y - listener.y);
+        }
+        switch (ev.t) {
+          case 'shoot': osc('square', 620, 180, 0.06, 0.10, dist); break;
+          case 'hit': noise(0.04, 0.12, dist, 1600); break;
+          case 'kill': noise(0.25, 0.30, dist, 3000, 200); osc('sine', 180, 50, 0.30, 0.22, dist);
+            duckUntil = now() + 0.25; break; // duck other sfx through the explosion
+          case 'orb': osc('sine', 520, 780, 0.09, 0.14, dist); break;
+          case 'hurt': osc('sawtooth', 170, 90, 0.18, 0.28, dist); duckUntil = now() + 0.15; break;
+          case 'dash': noise(0.14, 0.10, dist, 2400); break;
+          case 'upgrade': osc('sine', 440, 440, 0.30, 0.16); osc('sine', 554, 554, 0.30, 0.16, null, 0.06);
+            osc('sine', 659, 659, 0.34, 0.16, null, 0.12); break;
+          case 'reroll': noise(0.05, 0.12, null, 3200); break;
+          case 'wave': osc('sine', 392, 392, 0.14, 0.15); osc('sine', 523, 523, 0.20, 0.15, null, 0.12); break;
+          case 'win': [523, 659, 784, 1046].forEach(function (f, i) { osc('sine', f, f, 0.32, 0.18, null, i * 0.13); }); break;
+          case 'lose': [330, 262, 196].forEach(function (f, i) { osc('sawtooth', f, f * 0.97, 0.30, 0.16, null, i * 0.18); }); break;
+        }
+      }
+
+      return {
+        play: play,
+        resume: resume,
+        setVolume: function (v) { volume = NR.clamp(v, 0, 1); if (master) { try { master.gain.value = volume; } catch (e) {} } },
+        setEnabled: function (on) { enabled = on; },
+        isEnabled: function () { return enabled; },
+        stats: function () { return { voices: voices(), ctx: !!ctx }; }
+      };
+    }
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 12_save.js — meta save/load (best score, settings). Storage injected so Node tests can stub it.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+
+  var KEY = 'neon-rift-save-v1';
+
+  function defaults() {
+    return {
+      v: 1, bestScore: 0, bestWave: 0,
+      settings: { volume: 0.8, shake: true }
+    };
+  }
+
+  function validate(obj) {
+    var d = defaults();
+    if (!obj || typeof obj !== 'object' || obj.v !== 1) return d;
+    var out = d;
+    if (typeof obj.bestScore === 'number' && isFinite(obj.bestScore) && obj.bestScore >= 0) {
+      out.bestScore = Math.floor(obj.bestScore);
+    }
+    if (typeof obj.bestWave === 'number' && isFinite(obj.bestWave) && obj.bestWave >= 0) {
+      out.bestWave = Math.floor(obj.bestWave);
+    }
+    var s = obj.settings;
+    if (s && typeof s === 'object') {
+      if (typeof s.volume === 'number' && isFinite(s.volume)) {
+        out.settings.volume = NR.clamp(s.volume, 0, 1);
+      }
+      if (typeof s.shake === 'boolean') out.settings.shake = s.shake;
+    }
+    return out;
+  }
+
+  function make(storage) {
+    function load() {
+      try {
+        var raw = storage.getItem(KEY);
+        if (!raw) return defaults();
+        return validate(NR.safeJsonParse(raw));
+      } catch (e) {
+        return defaults();
+      }
+    }
+    function save(data) {
+      try {
+        storage.setItem(KEY, JSON.stringify(validate(data)));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+    return { load: load, save: save };
+  }
+
+  NR.Save = { make: make, KEY: KEY, defaults: defaults, validate: validate };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 13_renderer.js — canvas rendering + cosmetic particle/shake fx. Never touches game state.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+  var W = NR.WIDTH, H = NR.HEIGHT;
+
+  var COLORS = {
+    chaser: '#ff5252', shooter: '#ffb74d', splitter: '#66bb6a', mini: '#a5d6a7',
+    player: '#4fc3f7', bullet: '#b3e5fc', foeBullet: '#f48fb1', orb: '#4dd0e1',
+    elite: '#ce93d8', telegraph: '#80cbc4'
+  };
+
+  function makeGlow(color, radius) {
+    var c = document.createElement('canvas');
+    var d = radius * 2;
+    c.width = d; c.height = d;
+    var g = c.getContext('2d');
+    var grad = g.createRadialGradient(radius, radius, 0, radius, radius, radius);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, d, d);
+    return c;
+  }
+
+  NR.Renderer = {
+    make: function (canvas) {
+      var ctx = canvas.getContext('2d');
+      var glowCache = {};
+      function glow(color) {
+        if (!glowCache[color]) glowCache[color] = makeGlow(color, 18);
+        return glowCache[color];
+      }
+      var fx = { parts: [], shake: 0, hurtFlash: 0 };
+      var MAX_PARTS = 700;
+
+      function burst(x, y, color, n, speed) {
+        var room = MAX_PARTS - fx.parts.length;
+        n = Math.min(n, room);
+        for (var i = 0; i < n; i++) {
+          var a = Math.random() * Math.PI * 2;
+          var sp = (30 + Math.random() * (speed || 160));
+          fx.parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+            life: 0.4 + Math.random() * 0.35, max: 0.75, color: color, size: 1.5 + Math.random() * 2.5 });
+        }
+      }
+
+      function updateFx(dt) {
+        for (var i = fx.parts.length - 1; i >= 0; i--) {
+          var p = fx.parts[i];
+          p.life -= dt;
+          if (p.life <= 0) { fx.parts.splice(i, 1); continue; }
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          p.vx *= 0.94; p.vy *= 0.94;
+        }
+        fx.shake = Math.max(0, fx.shake - dt * 14);
+        fx.hurtFlash = Math.max(0, fx.hurtFlash - dt * 3);
+      }
+
+      function drawGrid() {
+        ctx.strokeStyle = 'rgba(90,110,160,0.10)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (var x = 40; x < W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+        for (var y = 40; y < H; y += 40) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(120,140,200,0.35)';
+        ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+      }
+
+      function drawTelegraphs(s) {
+        for (var i = 0; i < s.telegraphs.length; i++) {
+          var t = s.telegraphs[i];
+          var k = 1 - t.t / t.max;
+          ctx.strokeStyle = COLORS[t.type];
+          ctx.globalAlpha = 0.35 + 0.4 * k;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 6 + 14 * (1 - k), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 4 + 10 * k, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      function drawEnemies(s) {
+        for (var i = 0; i < s.enemies.length; i++) {
+          var e = s.enemies[i];
+          var c = COLORS[e.type];
+          ctx.drawImage(glow(c), e.x - 18, e.y - 18);
+          ctx.fillStyle = c;
+          if (e.type === 'shooter') {
+            ctx.save();
+            ctx.translate(e.x, e.y);
+            ctx.rotate(Math.PI / 4);
+            ctx.fillRect(-e.r * 0.75, -e.r * 0.75, e.r * 1.5, e.r * 1.5);
+            ctx.restore();
+            if (e.fireT < 0.35) { // charge telegraph
+              ctx.strokeStyle = 'rgba(255,183,77,0.6)';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(e.x, e.y);
+              ctx.lineTo(s.player.x, s.player.y);
+              ctx.stroke();
+            }
+          } else if (e.type === 'splitter') {
+            ctx.beginPath();
+            ctx.arc(e.x - e.r * 0.3, e.y, e.r * 0.7, 0, Math.PI * 2);
+            ctx.arc(e.x + e.r * 0.3, e.y, e.r * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.r * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (e.elite) {
+            ctx.strokeStyle = COLORS.elite;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.r + 3, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          if (e.flash > 0) { // hit confirmation flash
+            ctx.globalAlpha = Math.min(1, e.flash / 0.1) * 0.9;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(e.x, e.y, e.r + 1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+
+      function drawBullets(s) {
+        for (var i = 0; i < s.bullets.length; i++) {
+          var b = s.bullets[i];
+          if (b.foe) {
+            ctx.fillStyle = COLORS.foeBullet;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            var vd = Math.hypot(b.vx, b.vy) || 1;
+            ctx.strokeStyle = COLORS.bullet;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(b.x - (b.vx / vd) * 10, b.y - (b.vy / vd) * 10);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      function drawOrbs(s) {
+        for (var i = 0; i < s.orbs.length; i++) {
+          var o = s.orbs[i];
+          ctx.drawImage(glow(COLORS.orb), o.x - 18, o.y - 18);
+          ctx.fillStyle = COLORS.orb;
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawPlayer(s) {
+        var p = s.player;
+        if (p.inv > 0 && p.dashT <= 0 && Math.floor(s.time * 20) % 2 === 0) return; // i-frame blink
+        ctx.drawImage(glow(COLORS.player), p.x - 18, p.y - 18);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(Math.atan2(p.aimY, p.aimX));
+        ctx.fillStyle = COLORS.player;
+        ctx.beginPath();
+        ctx.moveTo(14, 0);
+        ctx.lineTo(-9, -9);
+        ctx.lineTo(-5, 0);
+        ctx.lineTo(-9, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        if (p.dashT > 0) burst(p.x, p.y, COLORS.player, 2, 60);
+      }
+
+      function drawParts() {
+        for (var i = 0; i < fx.parts.length; i++) {
+          var p = fx.parts[i];
+          ctx.globalAlpha = Math.max(0, p.life / p.max);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function draw(s, dt, settings) {
+        updateFx(dt);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#0b0e14';
+        ctx.fillRect(0, 0, W, H);
+        if (settings && settings.shake && fx.shake > 0) {
+          ctx.setTransform(1, 0, 0, 1,
+            (Math.random() * 2 - 1) * fx.shake,
+            (Math.random() * 2 - 1) * fx.shake);
+        }
+        drawGrid();
+        drawOrbs(s);
+        drawTelegraphs(s);
+        drawBullets(s);
+        drawEnemies(s);
+        if (s.phase !== 'gameover') drawPlayer(s);
+        drawParts();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (fx.hurtFlash > 0) {
+          ctx.fillStyle = 'rgba(255,60,60,' + (fx.hurtFlash * 0.25) + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      return {
+        draw: draw,
+        fx: fx,
+        onEvent: function (ev, settings) {
+          switch (ev.t) {
+            case 'kill': burst(ev.x, ev.y, COLORS[ev.type] || '#fff', ev.elite ? 26 : 16);
+              fx.shake = Math.min(6, fx.shake + (ev.elite ? 4 : 2)); break;
+            case 'hurt': fx.shake = Math.min(8, fx.shake + 5); fx.hurtFlash = 1; break;
+            case 'orb': burst(ev.x, ev.y, COLORS.orb, 5, 90); break;
+            case 'dash': break; // trail handled in drawPlayer
+            case 'hit': burst(ev.x, ev.y, '#ffffff', 3, 70); break;
+          }
+        }
+      };
+    }
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 14_hud.js — DOM overlays: menu, HUD bar, upgrade panel, pause/gameover/win screens, hint toasts.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+
+  function el(id) { return document.getElementById(id); }
+  function show(node, on) { node.classList.toggle('hidden', !on); }
+
+  NR.Hud = {
+    make: function (root, cb) {
+      root.innerHTML =
+        '<div id="topbar">' +
+          '<div id="hpwrap"><div id="hpbar"></div><span id="hptext"></span></div>' +
+          '<div id="wavebox">WAVE 1</div>' +
+          '<div id="statbox"><span id="credits"></span> · <span id="score"></span> · <span id="best"></span></div>' +
+        '</div>' +
+        '<div id="wavebanner" class="hidden"></div>' +
+        '<div id="toast" class="hidden"></div>' +
+        '<div id="menu" class="panelwrap"><div class="panel">' +
+          '<h1>NEON RIFT</h1>' +
+          '<p class="sub">Survive 15 waves. Spend credits. Stack upgrades. Do not stop moving.</p>' +
+          '<button id="btnPlay" class="primary">PLAY</button>' +
+          '<div class="controls">' +
+            '<span>WASD — move</span><span>Mouse — aim</span><span>Hold LMB — fire</span>' +
+            '<span>Space — dash (i-frames)</span><span>P / Esc — pause</span><span>1/2/3 — pick upgrade, E — reroll</span>' +
+          '</div>' +
+          '<p id="menuBest" class="sub"></p>' +
+        '</div></div>' +
+        '<div id="upgradePanel" class="panelwrap hidden"><div class="panel">' +
+          '<h2>WAVE CLEARED — CHOOSE ONE</h2><p class="sub" id="pityline"></p>' +
+          '<div id="offers"></div>' +
+          '<button id="btnReroll"></button>' +
+        '</div></div>' +
+        '<div id="pausePanel" class="panelwrap hidden"><div class="panel">' +
+          '<h2>PAUSED</h2>' +
+          '<button id="btnResume" class="primary">RESUME</button>' +
+          '<button id="btnRestart">RESTART</button>' +
+          '<button id="btnSound">SOUND: ON</button>' +
+        '</div></div>' +
+        '<div id="endPanel" class="panelwrap hidden"><div class="panel">' +
+          '<h2 id="endTitle"></h2>' +
+          '<p id="endStats" class="sub"></p>' +
+          '<button id="btnAgain" class="primary">PLAY AGAIN</button>' +
+        '</div></div>' +
+        '<div id="errOverlay" class="panelwrap hidden"><div class="panel">' +
+          '<h2>ERROR</h2><p id="errMsg" class="sub"></p></div></div>';
+
+      var nodes = {
+        topbar: el('topbar'), hpbar: el('hpbar'), hptext: el('hptext'), wavebox: el('wavebox'),
+        credits: el('credits'), score: el('score'), best: el('best'),
+        menu: el('menu'), menuBest: el('menuBest'), btnPlay: el('btnPlay'),
+        upgradePanel: el('upgradePanel'), offers: el('offers'), pityline: el('pityline'),
+        btnReroll: el('btnReroll'), pausePanel: el('pausePanel'), btnResume: el('btnResume'),
+        btnRestart: el('btnRestart'), btnSound: el('btnSound'), endPanel: el('endPanel'),
+        endTitle: el('endTitle'), endStats: el('endStats'), btnAgain: el('btnAgain'),
+        banner: el('wavebanner'), toast: el('toast'), err: el('errOverlay'), errMsg: el('errMsg')
+      };
+
+      var bannerUntil = 0;
+      var lastOffersKey = '';
+
+      nodes.btnPlay.addEventListener('click', cb.onStart);
+      nodes.btnAgain.addEventListener('click', cb.onRestart);
+      nodes.btnRestart.addEventListener('click', cb.onRestart);
+      nodes.btnResume.addEventListener('click', cb.onResume);
+      nodes.btnSound.addEventListener('click', cb.onToggleSound);
+      nodes.btnReroll.addEventListener('click', cb.onReroll);
+
+      function offerButton(of, i) {
+        var b = document.createElement('button');
+        b.className = 'offer';
+        b.style.borderColor = NR.RARITY[of.rarity].color;
+        // built from DOM nodes (no innerHTML) so state strings can never become markup (QA C-4)
+        var key = document.createElement('span');
+        key.className = 'key'; key.textContent = String(i + 1);
+        var name = document.createElement('b');
+        name.textContent = of.name + ' +' + of.levels;
+        var rar = document.createElement('em');
+        rar.style.color = NR.RARITY[of.rarity].color;
+        rar.textContent = NR.RARITY[of.rarity].label;
+        var desc = document.createElement('small');
+        desc.textContent = of.desc;
+        b.appendChild(key); b.appendChild(name); b.appendChild(rar); b.appendChild(desc);
+        b.addEventListener('click', function () { cb.onPick(i); });
+        return b;
+      }
+
+      function syncUpgrade(s) {
+        var key = JSON.stringify(s.offers) + ':' + s.credits;
+        if (key !== lastOffersKey) {
+          lastOffersKey = key;
+          nodes.offers.innerHTML = '';
+          for (var i = 0; i < s.offers.length; i++) nodes.offers.appendChild(offerButton(s.offers[i], i));
+          var cost = NR.Economy.rerollCost(s);
+          nodes.btnReroll.textContent = 'REROLL (' + cost + ' CR) — E';
+          nodes.btnReroll.disabled = s.credits < cost;
+          nodes.pityline.textContent = s.pity >= NR.CONFIG.economy.pityOffers
+            ? 'Pity timer charged: next set guarantees an EPIC.' : '';
+        }
+      }
+
+      // Invisible tutorial: contextual one-liners, cleared by play itself.
+      function toastFor(s) {
+        if (!s.hints.fire) return 'Hold LEFT MOUSE to fire';
+        if (!s.hints.dash) return 'SPACE to dash — brief invulnerability';
+        if (!s.hints.orb) return 'Collect cyan orbs for credits';
+        return null;
+      }
+
+      return {
+        showError: function (msg) { nodes.errMsg.textContent = msg; show(nodes.err, true); },
+        setBest: function (bestScore, bestWave) {
+          nodes.menuBest.textContent = bestScore > 0
+            ? 'Best: ' + bestScore + ' pts · wave ' + bestWave : '';
+          nodes.best.textContent = 'best ' + bestScore;
+        },
+        setSoundLabel: function (on) { nodes.btnSound.textContent = 'SOUND: ' + (on ? 'ON' : 'OFF'); },
+        banner: function (text) {
+          nodes.banner.textContent = text;
+          show(nodes.banner, true);
+          bannerUntil = performance.now() + 1400;
+        },
+        sync: function (s, started) {
+          show(nodes.menu, !started);
+          show(nodes.topbar, started);
+          show(nodes.pausePanel, s.phase === 'paused');
+          show(nodes.upgradePanel, s.phase === 'upgrade');
+          show(nodes.endPanel, s.phase === 'gameover' || s.phase === 'win');
+          if (s.phase === 'upgrade') syncUpgrade(s);
+          if (performance.now() > bannerUntil) show(nodes.banner, false);
+
+          nodes.hpbar.style.width = (100 * s.player.hp / s.player.maxHp) + '%';
+          nodes.hpbar.style.background = s.player.hp / s.player.maxHp < 0.3 ? '#ff5252' : '#4fc3f7';
+          nodes.hptext.textContent = Math.ceil(s.player.hp) + '/' + s.player.maxHp;
+          nodes.wavebox.textContent = 'WAVE ' + s.wave + '/' + NR.CONFIG.wave.win;
+          nodes.credits.textContent = s.credits + ' CR';
+          nodes.score.textContent = s.score + ' pts';
+
+          if (s.phase === 'gameover' || s.phase === 'win') {
+            nodes.endTitle.textContent = s.phase === 'win' ? 'RIFT CLEARED' : 'YOU DIED';
+            nodes.endStats.textContent = 'Wave ' + s.wave + ' · ' + s.kills + ' kills · score ' +
+              s.score + ' · ' + Math.round(s.time) + 's';
+          }
+
+          if (started && (s.phase === 'playing' || s.phase === 'paused')) {
+            var tip = toastFor(s);
+            if (tip) { nodes.toast.textContent = tip; show(nodes.toast, true); }
+            else show(nodes.toast, false);
+          } else {
+            show(nodes.toast, false);
+          }
+        }
+      };
+    }
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+  <script>
+// 15_main.js — boot, fixed-timestep loop, event dispatch (audio + fx), save integration.
+'use strict';
+(function (G) {
+  var NR = G.NR = G.NR || {};
+
+  function boot() {
+    var canvas = document.getElementById('game');
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = NR.WIDTH * dpr;
+    canvas.height = NR.HEIGHT * dpr;
+    var ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    // QA hooks: ?seed=N pins the rng, ?wave=N jumps ahead, ?debug=1 shows fps,
+    // ?autoplay=1 lets a demo kiter drive movement/fire/picks (pause & reroll stay manual).
+    var q = new URLSearchParams(location.search);
+    var seed = q.get('seed') ? (parseInt(q.get('seed'), 10) >>> 0) : (Math.random() * 4294967295) >>> 0;
+    var startWave = q.get('wave') ? NR.clamp(parseInt(q.get('wave'), 10) || 1, 1, NR.CONFIG.wave.win) : 1;
+    var debug = q.get('debug') === '1';
+    var autoplay = q.get('autoplay') === '1';
+
+    var storage;
+    try { storage = window.localStorage; } catch (e) { storage = null; }
+    var save = NR.Save.make(storage || {
+      getItem: function () { return null; },
+      setItem: function () {}, removeItem: function () {}
+    });
+    var meta = save.load();
+
+    var audio = NR.Audio.make();
+    audio.setVolume(meta.settings.volume);
+    if (q.get('mute') === '1') audio.setEnabled(false);
+
+    var renderer = NR.Renderer.make(canvas);
+    var input = NR.Input.attach(canvas);
+
+    var game = null;
+    var started = false;
+    var hud = NR.Hud.make(document.getElementById('overlay'), {
+      onStart: function () { startRun(seed, startWave); },
+      onRestart: function () { startRun((Math.random() * 4294967295) >>> 0, 1); },
+      onResume: function () { if (game) game.resume(); },
+      onToggleSound: function () {
+        audio.setEnabled(!audio.isEnabled());
+        hud.setSoundLabel(audio.isEnabled());
+        meta.settings.volume = audio.isEnabled() ? meta.settings.volume : 0;
+      },
+      onPick: function (i) {
+        if (game && game.state.phase === 'upgrade') NR.Economy.choose(game.state, i);
+      },
+      onReroll: function () {
+        if (game && game.state.phase === 'upgrade') NR.Economy.reroll(game.state);
+      }
+    });
+    hud.setBest(meta.bestScore, meta.bestWave);
+    hud.setSoundLabel(audio.isEnabled());
+
+    function startRun(sd, wave) {
+      audio.resume();
+      if (game) { game.restart(sd, { wave: wave }); }
+      else { game = NR.createGame(sd, { wave: wave }); }
+      seed = sd;
+      started = true;
+      renderer.fx.parts.length = 0;
+      hud.setBest(meta.bestScore, meta.bestWave);
+    }
+
+    function dispatchEvents() {
+      var evs = game.drainEvents();
+      for (var i = 0; i < evs.length; i++) {
+        var ev = evs[i];
+        audio.play(ev, { x: game.state.player.x, y: game.state.player.y });
+        renderer.onEvent(ev, meta.settings);
+        switch (ev.t) {
+          case 'shoot': game.state.hints.fire = true; break;
+          case 'dash': game.state.hints.dash = true; break;
+          case 'wave': hud.banner('WAVE ' + ev.n); break;
+          case 'waveClear': hud.banner('WAVE ' + ev.n + ' CLEARED'); break;
+          case 'win': case 'lose':
+            if (game.state.score > meta.bestScore) meta.bestScore = Math.round(game.state.score);
+            if (game.state.wave > meta.bestWave) meta.bestWave = game.state.wave;
+            save.save(meta);
+            hud.setBest(meta.bestScore, meta.bestWave);
+            break;
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && game) game.pause();
+    });
+
+    window.addEventListener('error', function (ev) {
+      hud.showError((ev.message || 'unknown error') + ' @ ' + (ev.filename || '') + ':' + (ev.lineno || ''));
+    });
+    window.addEventListener('unhandledrejection', function (ev) {
+      hud.showError('unhandled rejection: ' + (ev.reason && ev.reason.message || ev.reason));
+    });
+
+    // unlock audio on first interaction
+    window.addEventListener('pointerdown', function () { audio.resume(); }, { once: true });
+    window.addEventListener('keydown', function () { audio.resume(); }, { once: true });
+
+    var fpsFrames = 0, fpsTime = 0, fpsShown = 0;
+    var dbg = null;
+    if (debug) {
+      dbg = document.createElement('div');
+      dbg.id = 'debug';
+      document.body.appendChild(dbg);
+      // QA-only handle (never present in normal play; ?debug=1 required)
+      window.NR_DEBUG = {
+        get game() { return game; },
+        get started() { return started; },
+        start: function () { startRun(seed, startWave); }
+      };
+    }
+
+    var last = performance.now();
+    var acc = 0;
+
+    function nearest(s) {
+      var best = null, bd = Infinity;
+      for (var i = 0; i < s.enemies.length; i++) {
+        var e = s.enemies[i];
+        var d = (e.x - s.player.x) * (e.x - s.player.x) + (e.y - s.player.y) * (e.y - s.player.y);
+        if (d < bd) { bd = d; best = e; }
+      }
+      return best;
+    }
+    function kiterInput(s) {
+      // Same shape as the test-suite kiter: flee the nearest threat, blended toward arena
+      // center, always firing at the nearest enemy.
+      var inp = { fire: true };
+      var e = nearest(s);
+      var mx = 480 - s.player.x, my = 300 - s.player.y;
+      if (!e) { inp.right = mx > 20; inp.left = mx < -20; inp.down = my > 20; inp.up = my < -20; return inp; }
+      var dx = s.player.x - e.x, dy = s.player.y - e.y;
+      var d = Math.hypot(dx, dy) || 1;
+      var fx = (dx / d) * 0.7 + (mx / 480) * 0.3;
+      var fy = (dy / d) * 0.7 + (my / 300) * 0.3;
+      inp.right = fx > 0.15; inp.left = fx < -0.15;
+      inp.down = fy > 0.15; inp.up = fy < -0.15;
+      inp.ax = e.x - s.player.x; inp.ay = e.y - s.player.y; // aim contract: delta from player
+      if (d < 120 && s.player.dashCd <= 0) inp.dash = true;
+      return inp;
+    }
+
+    function frame(now) {
+      var dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (debug) {
+        fpsFrames++; fpsTime += dt;
+        if (fpsTime >= 0.5) {
+          fpsShown = Math.round(fpsFrames / fpsTime);
+          fpsFrames = 0; fpsTime = 0;
+        }
+      }
+      if (game && started && !document.hidden) {
+        acc += dt;
+        var steps = 0;
+        while (acc >= NR.TICK && steps < 5) {
+          input.beginTick();
+          var snap = input.snapshot(game.state.player.x, game.state.player.y); // aim = cursor − player
+          if (autoplay) {
+            // Demo bot: same kiter shape as tests/bots.js but dashes under 120 px, so
+            // ?autoplay statistics intentionally differ slightly from sim statistics (QA C-9).
+            var botInp = kiterInput(game.state);
+            snap.up = botInp.up; snap.down = botInp.down;
+            snap.left = botInp.left; snap.right = botInp.right;
+            snap.ax = botInp.ax; snap.ay = botInp.ay;
+            snap.fire = botInp.fire; snap.dash = botInp.dash;
+            if (snap.pickUpgrade < 0 && game.state.phase === 'upgrade') snap.pickUpgrade = 0;
+          }
+          game.update(snap);
+          dispatchEvents();
+          acc -= NR.TICK;
+          steps++;
+        }
+        if (steps === 5) acc = 0; // spiral of death guard
+        input.endTick();
+      }
+      if (game) renderer.draw(game.state, dt, meta.settings);
+      hud.sync(game ? game.state : { phase: 'menu', player: { hp: 0, maxHp: 1 }, wave: 1, credits: 0, score: 0, offers: [], time: 0, kills: 0, hints: {} }, started);
+      if (debug && dbg && game) {
+        dbg.textContent = 'fps ' + fpsShown + ' · enemies ' + game.state.enemies.length +
+          ' · bullets ' + game.state.bullets.length + ' · particles ' + renderer.fx.parts.length +
+          ' · seed ' + game.state.seed;
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+</body>
+</html>
