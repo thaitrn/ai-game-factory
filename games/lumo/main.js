@@ -236,7 +236,7 @@ const fireflyTexCanvas = (() => {
     return new THREE.CanvasTexture(c);
   })();
   const fireflies = new THREE.Points(fireflyGeo, new THREE.PointsMaterial({
-    map: fireflyTexCanvas, color: 0xd6ffb0, size: 0.9, transparent: true, opacity: 0.95,
+    map: fireflyTexCanvas, color: 0xd6ffb0, size: 0.9, transparent: true, opacity: 0.7,
     blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
   }));
 planetGroup.add(fireflies);
@@ -316,7 +316,7 @@ function spawnCrystals(wave) {
     const n3 = surfacePoint(rng, -0.6, 2.4);
     const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.7), crystalMat.clone());
     const haloSpr = new THREE.Sprite(haloMat);
-    haloSpr.scale.setScalar(3.2);
+    haloSpr.scale.setScalar(2.1);
     mesh.add(haloSpr);
     const base = n3.clone().multiplyScalar(radiusAt(n3) + 1.9);
     mesh.position.copy(base);
