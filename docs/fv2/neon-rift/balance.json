@@ -1,0 +1,272 @@
+{
+ "generatedAt": "2026-12-14T03:46:10.328Z",
+ "runs": 200,
+ "strategyWinDistribution": [
+  {
+   "archetype": "aggressive",
+   "n": 20,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 0,
+    "hi": 0.16112515805281938
+   },
+   "avgWave": 4.45,
+   "waveP50": 4,
+   "avgSurvival": 2113,
+   "violations": 0
+  },
+  {
+   "archetype": "defensive",
+   "n": 20,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 0,
+    "hi": 0.16112515805281938
+   },
+   "avgWave": 6.1,
+   "waveP50": 6,
+   "avgSurvival": 4166.5,
+   "violations": 0
+  },
+  {
+   "archetype": "kiter",
+   "n": 20,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 0,
+    "hi": 0.16112515805281938
+   },
+   "avgWave": 5.4,
+   "waveP50": 5,
+   "avgSurvival": 2728.5,
+   "violations": 0
+  },
+  {
+   "archetype": "passive",
+   "n": 20,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 0,
+    "hi": 0.16112515805281938
+   },
+   "avgWave": 4.75,
+   "waveP50": 4.5,
+   "avgSurvival": 2389.5,
+   "violations": 0
+  },
+  {
+   "archetype": "speedrunner",
+   "n": 20,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 0,
+    "hi": 0.16112515805281938
+   },
+   "avgWave": 4.75,
+   "waveP50": 4.5,
+   "avgSurvival": 2363,
+   "violations": 0
+  },
+  {
+   "archetype": "objective-focused",
+   "n": 20,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 0,
+    "hi": 0.16112515805281938
+   },
+   "avgWave": 5.15,
+   "waveP50": 4.5,
+   "avgSurvival": 2463,
+   "violations": 0
+  },
+  {
+   "archetype": "explorer",
+   "n": 20,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 0,
+    "hi": 0.16112515805281938
+   },
+   "avgWave": 4.75,
+   "waveP50": 4.5,
+   "avgSurvival": 2805.5,
+   "violations": 0
+  },
+  {
+   "archetype": "resource-optimizer",
+   "n": 20,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 0,
+    "hi": 0.16112515805281938
+   },
+   "avgWave": 4.45,
+   "waveP50": 4,
+   "avgSurvival": 2082,
+   "violations": 0
+  },
+  {
+   "archetype": "random",
+   "n": 20,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 0,
+    "hi": 0.16112515805281938
+   },
+   "avgWave": 7,
+   "waveP50": 7,
+   "avgSurvival": 4745.5,
+   "violations": 0
+  },
+  {
+   "archetype": "adaptive",
+   "n": 20,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 0,
+    "hi": 0.16112515805281938
+   },
+   "avgWave": 7.6,
+   "waveP50": 7,
+   "avgSurvival": 4812,
+   "violations": 0
+  }
+ ],
+ "survival": {
+  "p25": 2232.75,
+  "p50": 2900,
+  "p75": 4262.75,
+  "p90": 5085.3
+ },
+ "deathDistribution": [
+  {
+   "progression": 2,
+   "count": 1,
+   "share": "0.5%"
+  },
+  {
+   "progression": 3,
+   "count": 21,
+   "share": "10.5%"
+  },
+  {
+   "progression": 4,
+   "count": 52,
+   "share": "26%"
+  },
+  {
+   "progression": 5,
+   "count": 48,
+   "share": "24%"
+  },
+  {
+   "progression": 6,
+   "count": 23,
+   "share": "11.5%"
+  },
+  {
+   "progression": 7,
+   "count": 25,
+   "share": "12.5%"
+  },
+  {
+   "progression": 8,
+   "count": 20,
+   "share": "10%"
+  },
+  {
+   "progression": 9,
+   "count": 5,
+   "share": "2.5%"
+  },
+  {
+   "progression": 10,
+   "count": 2,
+   "share": "1%"
+  },
+  {
+   "progression": 12,
+   "count": 2,
+   "share": "1%"
+  },
+  {
+   "progression": 13,
+   "count": 1,
+   "share": "0.5%"
+  }
+ ],
+ "upgradePickRates": [
+  {
+   "upgrade": "pierce",
+   "picks": 116,
+   "avgWaveWith": 5.5
+  },
+  {
+   "upgrade": "maxHp",
+   "picks": 113,
+   "avgWaveWith": 6
+  },
+  {
+   "upgrade": "magnet",
+   "picks": 113,
+   "avgWaveWith": 7
+  },
+  {
+   "upgrade": "greed",
+   "picks": 111,
+   "avgWaveWith": 5
+  },
+  {
+   "upgrade": "dashCd",
+   "picks": 111,
+   "avgWaveWith": 5
+  },
+  {
+   "upgrade": "speed",
+   "picks": 111,
+   "avgWaveWith": 5
+  },
+  {
+   "upgrade": "fireRate",
+   "picks": 111,
+   "avgWaveWith": 6
+  },
+  {
+   "upgrade": "damage",
+   "picks": 102,
+   "avgWaveWith": 6
+  }
+ ],
+ "economyThirds": [
+  25.1,
+  56.8,
+  205.2
+ ],
+ "flags": [
+  {
+   "kind": "REBALANCE",
+   "id": "difficulty-spike",
+   "detail": "progression step 2→3: death share 10.5% vs 0.5% (21.0×)",
+   "confidence": "high"
+  },
+  {
+   "kind": "REBALANCE",
+   "id": "resource-inflation",
+   "detail": "late-game resource mean 205.2 vs early 25.1 (>4×)",
+   "confidence": "medium"
+  }
+ ],
+ "disclosure": "All measurements are BOT metrics. Bot win rate is not human balance data; human playtest results: NOT AVAILABLE (no human study in this environment).",
+ "projectId": "neon-rift"
+}

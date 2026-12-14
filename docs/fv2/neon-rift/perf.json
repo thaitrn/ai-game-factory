@@ -1,0 +1,89 @@
+{
+ "projectId": "neon-rift",
+ "generatedAt": "2026-12-14T03:45:44.078Z",
+ "node": "v24.18.0",
+ "arch": "arm64",
+ "note": "Simulation metrics only. Rendering FPS/GPU measured separately in a real browser; not claimed here.",
+ "scenarios": [
+  {
+   "name": "baseline",
+   "ticks": 20000,
+   "tickUs": {
+    "p50": 1.7,
+    "p95": 5.8,
+    "p99": 14.6,
+    "mean": 2.1,
+    "max": 453.3
+   },
+   "budgetMsPerTick": 8.33,
+   "withinBudget": true,
+   "ticksPerSec": 238943,
+   "peakEntities": 16,
+   "peakBullets": 18,
+   "memory": null
+  },
+  {
+   "name": "wave15-pressure",
+   "ticks": 20000,
+   "tickUs": {
+    "p50": 0,
+    "p95": 3.2,
+    "p99": 6.4,
+    "mean": 0.5,
+    "max": 51.1
+   },
+   "budgetMsPerTick": 8.33,
+   "withinBudget": true,
+   "ticksPerSec": 725860,
+   "peakEntities": 28,
+   "peakBullets": 24,
+   "memory": null
+  },
+  {
+   "name": "stress-500-enemies",
+   "ticks": 3000,
+   "tickUs": {
+    "p50": 0.1,
+    "p95": 8.9,
+    "p99": 59.3,
+    "mean": 2.6,
+    "max": 282.3
+   },
+   "budgetMsPerTick": 8.33,
+   "withinBudget": true,
+   "ticksPerSec": 9803,
+   "peakEntities": 500,
+   "peakBullets": 47,
+   "memory": null
+  },
+  {
+   "name": "memory-60k",
+   "ticks": 60000,
+   "tickUs": {
+    "p50": 0,
+    "p95": 1.7,
+    "p99": 2.5,
+    "mean": 0.4,
+    "max": 105.2
+   },
+   "budgetMsPerTick": 8.33,
+   "withinBudget": true,
+   "ticksPerSec": 613955,
+   "peakEntities": 14,
+   "peakBullets": 16,
+   "memory": {
+    "samplesMB": [
+     8.5,
+     8.5,
+     12.9,
+     13.6,
+     11.9,
+     10.2,
+     16.2,
+     16.9
+    ],
+    "growthMB": 8.4
+   }
+  }
+ ]
+}
