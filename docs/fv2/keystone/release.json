@@ -1,0 +1,6 @@
+{
+ "zipExists": true,
+ "changelog": "docs/FACTORY_V2_CHANGELOG.md",
+ "reproducibleHash": "5780ea85d6991303324a80aea7d97536669e2a9b (games/keystone/dist/index.html — two consecutive bundle.js runs identical)",
+ "at": "2026-12-14T05:09:44.663Z"
+}

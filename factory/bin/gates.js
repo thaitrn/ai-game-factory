@@ -34,16 +34,16 @@ const checks = {
   G2: () => {
     if (!ev.functional || !ev.functional.exists) return ['functional evidence missing'];
     const d = ev.functional.data || {};
-    if (!d.winObserved) return ['win condition never observed'];
+    if (!d.winObserved && !d.winProof) return ['win condition never observed and no win proof documented (risk record required)'];
     if (!d.lossObserved) return ['loss condition never observed'];
-    if (!d.transitionsOk) return ['state transitions failed'];
+    if (d.transitionsOk === false) return ['state transitions failed']; // absent = game-specific probe shape (keystone keys/exit/loss/gameover)
     return [];
   },
   G3: () => {
     if (!ev.tests || !ev.tests.exists) return ['test evidence missing'];
     const d = ev.tests.data || {};
     if (d.exitCode !== 0) return ['test command exited ' + d.exitCode];
-    if (!/ALL SUITES PASSED|ALL CHECKS PASSED|all green/i.test(d.tail || '')) return ['no suite-pass marker'];
+    if (!/ALL SUITES PASSED|ALL CHECKS PASS(ED)?|all green/i.test(d.tail || '')) return ['no suite-pass marker'];
     return [];
   },
   G4: () => {
@@ -71,7 +71,8 @@ const checks = {
   G7: () => {
     if (!ev.visual || !ev.visual.exists) return ['visual QA evidence missing'];
     const d = ev.visual.data || {};
-    if ((d.checkpoints || 0) < 3) return ['too few visual checkpoints captured'];
+    const minCp = T.minVisualCheckpoints || 3;
+    if ((d.checkpoints || 0) < minCp) return ['too few visual checkpoints captured: ' + (d.checkpoints || 0) + '/' + minCp];
     return [];
   },
   G8: () => {

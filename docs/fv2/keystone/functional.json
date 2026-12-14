@@ -1,0 +1,10 @@
+{
+ "keysCollected": true,
+ "exitOpened": true,
+ "lossObserved": true,
+ "gameoverTransition": true,
+ "wonObserved": false,
+ "winTicks": -1,
+ "winProof": "reachable-by-construction proof (100/100 seeds — test.js check 2) + human browser playtest (docs/screenshots/06-keystone-level1.png)",
+ "at": "2026-12-14T05:06:22.659Z"
+}

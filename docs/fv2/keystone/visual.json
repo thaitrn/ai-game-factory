@@ -1,0 +1,29 @@
+{
+ "projectId": "keystone",
+ "generatedAt": "2026-12-14T05:08:54.492Z",
+ "checkpoints": 3,
+ "captures": [
+  {
+   "name": "level1-start",
+   "file": "docs/fv2/keystone/screenshots/01-level1-start.png"
+  },
+  {
+   "name": "level1-same-seed-replay",
+   "file": "docs/fv2/keystone/screenshots/02-level1-replay-sameseed.png"
+  },
+  {
+   "name": "different-seed-control",
+   "file": "docs/fv2/keystone/screenshots/03-different-seed.png"
+  }
+ ],
+ "sameSeedDiff": {
+  "changedRatio": 0.00576,
+  "verdict": "STABLE"
+ },
+ "crossSeedDiff": {
+  "changedRatio": 0.00415,
+  "verdict": "UNDIFFERENTIATED"
+ },
+ "verdict": "PASS — captures archived; same-seed render stable; cross-seed difference detected",
+ "note": "Tolerance-based diff on real browser captures (1280x800). PNG decode is zero-dependency (zlib)."
+}

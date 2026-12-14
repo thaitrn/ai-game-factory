@@ -1,0 +1,175 @@
+{
+ "generatedAt": "2026-12-14T05:06:28.887Z",
+ "runs": 30,
+ "strategyWinDistribution": [
+  {
+   "archetype": "aggressive",
+   "n": 3,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 4.8683609171202235e-17,
+    "hi": 0.5614970317550455
+   },
+   "avgWave": 1,
+   "waveP50": 1,
+   "avgSurvival": 5400,
+   "violations": 0
+  },
+  {
+   "archetype": "defensive",
+   "n": 3,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 4.8683609171202235e-17,
+    "hi": 0.5614970317550455
+   },
+   "avgWave": 1,
+   "waveP50": 1,
+   "avgSurvival": 5400,
+   "violations": 0
+  },
+  {
+   "archetype": "kiter",
+   "n": 3,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 4.8683609171202235e-17,
+    "hi": 0.5614970317550455
+   },
+   "avgWave": 1,
+   "waveP50": 1,
+   "avgSurvival": 5400,
+   "violations": 0
+  },
+  {
+   "archetype": "passive",
+   "n": 3,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 4.8683609171202235e-17,
+    "hi": 0.5614970317550455
+   },
+   "avgWave": 1,
+   "waveP50": 1,
+   "avgSurvival": 5400,
+   "violations": 0
+  },
+  {
+   "archetype": "speedrunner",
+   "n": 3,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 4.8683609171202235e-17,
+    "hi": 0.5614970317550455
+   },
+   "avgWave": 1,
+   "waveP50": 1,
+   "avgSurvival": 5400,
+   "violations": 0
+  },
+  {
+   "archetype": "objective-focused",
+   "n": 3,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 4.8683609171202235e-17,
+    "hi": 0.5614970317550455
+   },
+   "avgWave": 1,
+   "waveP50": 1,
+   "avgSurvival": 123,
+   "violations": 0
+  },
+  {
+   "archetype": "explorer",
+   "n": 3,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 4.8683609171202235e-17,
+    "hi": 0.5614970317550455
+   },
+   "avgWave": 1,
+   "waveP50": 1,
+   "avgSurvival": 176,
+   "violations": 0
+  },
+  {
+   "archetype": "resource-optimizer",
+   "n": 3,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 4.8683609171202235e-17,
+    "hi": 0.5614970317550455
+   },
+   "avgWave": 1,
+   "waveP50": 1,
+   "avgSurvival": 123,
+   "violations": 0
+  },
+  {
+   "archetype": "random",
+   "n": 3,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 4.8683609171202235e-17,
+    "hi": 0.5614970317550455
+   },
+   "avgWave": 1,
+   "waveP50": 1,
+   "avgSurvival": 123,
+   "violations": 0
+  },
+  {
+   "archetype": "adaptive",
+   "n": 3,
+   "wins": 0,
+   "winRate": {
+    "point": 0,
+    "lo": 4.8683609171202235e-17,
+    "hi": 0.5614970317550455
+   },
+   "avgWave": 1,
+   "waveP50": 1,
+   "avgSurvival": 123,
+   "violations": 0
+  }
+ ],
+ "survival": {
+  "p25": 123,
+  "p50": 2788,
+  "p75": 5400,
+  "p90": 5400
+ },
+ "deathDistribution": [
+  {
+   "progression": 1,
+   "count": 15,
+   "share": "100%"
+  }
+ ],
+ "upgradePickRates": [],
+ "economyThirds": [
+  0,
+  0,
+  0
+ ],
+ "flags": [
+  {
+   "kind": "NOTE",
+   "id": "resource-starvation",
+   "detail": "early-game resource mean 0 — verify economy ramp",
+   "confidence": "low"
+  }
+ ],
+ "disclosure": "All measurements are BOT metrics. Bot win rate is not human balance data; human playtest results: NOT AVAILABLE (no human study in this environment).",
+ "projectId": "keystone"
+}

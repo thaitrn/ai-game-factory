@@ -1,0 +1,34 @@
+{
+ "generatedAt": "2026-12-14T05:08:54.352Z",
+ "maxRatio": 0.05,
+ "checkpoints": 3,
+ "failing": 0,
+ "results": [
+  {
+   "checkpoint": "01-level1-start.png",
+   "sizeMismatch": false,
+   "changedPixels": 0,
+   "totalPixels": 1024000,
+   "changedRatio": 0,
+   "regions": []
+  },
+  {
+   "checkpoint": "02-level1-replay-sameseed.png",
+   "sizeMismatch": false,
+   "changedPixels": 0,
+   "totalPixels": 1024000,
+   "changedRatio": 0,
+   "regions": []
+  },
+  {
+   "checkpoint": "03-different-seed.png",
+   "sizeMismatch": false,
+   "changedPixels": 0,
+   "totalPixels": 1024000,
+   "changedRatio": 0,
+   "regions": []
+  }
+ ],
+ "verdict": "PASS",
+ "note": "Tolerance-based diff detects gross regressions (missing UI, layout breaks), not legitimate animation deltas."
+}

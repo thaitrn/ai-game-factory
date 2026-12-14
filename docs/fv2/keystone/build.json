@@ -1,0 +1,7 @@
+{
+ "cmd": "node --check games/keystone/core.js && echo keystone-syntax-OK",
+ "cwd": "",
+ "exitCode": 0,
+ "tail": "keystone-syntax-OK",
+ "at": "2026-12-14T05:06:26.801Z"
+}

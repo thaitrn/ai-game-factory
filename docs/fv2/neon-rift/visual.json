@@ -1,0 +1,25 @@
+{
+ "projectId": "neon-rift",
+ "generatedAt": "2026-12-14T05:09:07.590Z",
+ "checkpoints": 3,
+ "captures": [
+  {
+   "name": "menu-fresh",
+   "file": "docs/fv2/neon-rift/screenshots/01-menu-fresh.png"
+  },
+  {
+   "name": "gameplay-session",
+   "file": "docs/screenshots/02-gameplay.png"
+  },
+  {
+   "name": "gameover",
+   "file": "docs/screenshots/03-gameover.png"
+  }
+ ],
+ "freshVsShippedMenuDiff": {
+  "changedRatio": 0.03428,
+  "note": "v1.0.0 archived menu vs fresh factory-v2 capture"
+ },
+ "verdict": "PASS — shipped baseline visually stable on factory-v2 branch",
+ "note": "Tolerance-based diff on real browser captures; animation particles legitimately differ below threshold."
+}

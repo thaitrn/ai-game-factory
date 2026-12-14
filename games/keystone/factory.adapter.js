@@ -68,8 +68,8 @@ module.exports = {
   perf: {
     budgetMsPerTick: 8.33,
     scenarios: [
-      { name: 'baseline', seed: 11, ticks: 20000 },
-      { name: 'stress-fall-chain', seed: 21, ticks: 6000 }
+      { name: 'baseline', seed: 11, ticks: 20000, god: true, memory: true },
+      { name: 'stress-fall-chain', seed: 21, ticks: 6000, god: true }
     ]
   },
   viewports: [[1280, 800]]

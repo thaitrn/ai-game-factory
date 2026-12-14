@@ -8,19 +8,19 @@ p{font-size:12px}</style></head>
 <canvas id="c" width="960" height="540"></canvas>
 <p>WASD/arrows move · Space jump (hold = higher) · wall-jump: jump while sliding a wall · R restart level</p>
 <script src="core.js"></script>
+<script src="render.js"></script>
 <script>
 (function(){
-  const c = document.getElementById('c'), ctx = c.getContext('2d');
+  const c = document.getElementById("c"), ctx = c.getContext("2d");
   let game = PROTO.createGame((Math.random()*4294967295)>>>0);
   const keys = {};
-  window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code==='KeyR') game.restartLevel(); if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
-  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  window.addEventListener("keydown", e => { keys[e.code] = true; if (e.code==="KeyR") game.restart(); if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault(); });
+  window.addEventListener("keyup", e => { keys[e.code] = false; });
   let acc = 0, last = performance.now();
   function frame(now){
     const dt = Math.min(0.1, (now-last)/1000); last = now; acc += dt;
     while (acc >= 1/60) {
-      game.update({ left: keys.ArrowLeft||keys.KeyA, right: keys.ArrowRight||keys.KeyD,
-        jump: keys.Space||keys.ArrowUp||keys.KeyW, jumpHeld: keys.Space||keys.ArrowUp||keys.KeyW });
+      game.update({ left: keys.ArrowLeft||keys.KeyA, right: keys.ArrowRight||keys.KeyD, jump: keys.Space||keys.ArrowUp||keys.KeyW, jumpHeld: keys.Space||keys.ArrowUp||keys.KeyW });
       game.state.time += 1/60; game.drainEvents(); acc -= 1/60;
     }
     renderGame(ctx, game, PROTO.W, PROTO.H);

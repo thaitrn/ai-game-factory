@@ -1,0 +1,7 @@
+{
+ "cmd": "node games/keystone/test.js",
+ "cwd": "",
+ "exitCode": 0,
+ "tail": "PASS  hostile input fuzz: 20 probes, no crashes/NaN  [0 broken]\n---\nALL CHECKS PASS",
+ "at": "2026-12-14T05:06:26.670Z"
+}

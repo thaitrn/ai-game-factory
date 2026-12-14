@@ -1,0 +1,7 @@
+{
+ "zipExists": true,
+ "changelog": "docs/FACTORY_V2_CHANGELOG.md",
+ "reproducibleHash": "ef684f5593d3861de72bc4006bcdf81d14bc2872 (game/dist/index.html, unchanged from shipped 1.0.0)",
+ "benchmarkPackage": "release/factory-v2 evidence dir; original 1.0.0 zip untouched",
+ "at": "2026-12-14T05:09:44.662Z"
+}
