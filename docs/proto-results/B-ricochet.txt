@@ -1,0 +1,13 @@
+PASS  layout determinism seed=1  [walls=17 crystals=5 targets=3 shots=5]
+PASS  layout determinism seed=42  [walls=17 crystals=5 targets=3 shots=5]
+PASS  layout determinism seed=1337  [walls=17 crystals=5 targets=3 shots=5]
+PASS  layout determinism seed=777  [walls=17 crystals=5 targets=3 shots=5]
+PASS  layout determinism seed=2026  [walls=17 crystals=5 targets=3 shots=5]
+PASS  outcome determinism seed=7  [phase=lost level=1 tick=1500 shotsLeft=0 destroyed=0]
+PASS  outcome determinism seed=99  [phase=lost level=1 tick=1500 shotsLeft=0 destroyed=1]
+PASS  outcome determinism seed=314159  [phase=lost level=1 tick=1500 shotsLeft=0 destroyed=0]
+PASS  no tunneling 200 angles x 50 seeds  [10000 shots, 0 violations, 0 never settled]
+PASS  chain BFS exact destroyed set {1..6}, 7 survives  [dead=[1,2,3,4,5,6] detonations=6 survivor7=true]
+PASS  level clears when last target dies  [phase=levelClear targetsAlive=0]
+PASS  bot random legal shots terminate, 20 seeds  [20/20 e.g. 1000:lost@L1 1001:lost@L1 1002:lost@L1]
+SUMMARY: 12 passed, 0 failed

@@ -7,9 +7,9 @@ Resume rule: the next run reads this file + `git log --oneline` and resumes from
 |---|-------|--------|------------|
 | 1 | Initial audit | DONE | `docs/INITIAL_AUDIT.md` |
 | 2 | Scaffold repo + baseline | DONE | commit "baseline" |
-| 3 | Five-prototype competition | **RUNNING** — A–D in flight; E failed 2× on provider 429, relaunch queued after a sibling completes | — |
-| 4 | Evaluation & selection | PENDING | — |
-| 5 | Production implementation | PENDING | — |
+| 3 | Five-prototype competition | DONE — A–E built, Commander re-ran all tests personally (exit 0 ×5) | `docs/proto-results/`, commits `1c5a1e6`.. |
+| 4 | Evaluation & selection | DONE — winner: D "Neon Rift" (83.3/100 weighted) | `docs/PROTOTYPE_EVALUATION.md` |
+| 5 | Production implementation | **RUNNING** — building `game/` on the D core | — |
 | 6 | Test suite green | PENDING | — |
 | 7 | Chaos + adversarial simulations | PENDING | — |
 | 8 | Performance warfare | PENDING | — |

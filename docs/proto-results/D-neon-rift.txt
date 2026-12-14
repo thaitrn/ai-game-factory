@@ -1,0 +1,5 @@
+PASS  determinism: seed 20260420, 7200 scripted ticks, identical hashes @1800/3600/5400/7200  [final hash ea1442d8/1959]
+PASS  invariants: 1000-tick fuzz, credits>=0, 0<=hp<=maxHp, wave monotone, all numbers finite  [minCredits=0 maxHpSeen=100 final wave=1 credits=0 phase=gameover]
+PASS  kiting bot survives to wave>=5 on >=3/5 seeds  [5/5: seed 1=dead@wave10,bestW10 | seed 7=dead@wave12,bestW12 | seed 1337=dead@wave9,bestW9 | seed 42424=dead@wave13,bestW13 | seed 99991=dead@wave8,bestW8]
+
+3 passed, 0 failed

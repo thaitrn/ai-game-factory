@@ -1,0 +1,4 @@
+PASS  stability: 2x60k ticks, captured dist within [20,80], no NaN  —  sampled=110957 (60000 pure orbit + 50957 post-release) nanTicks=0 distMin=40.00 distMax=63.72 violations=0
+PASS  determinism: same seed + script, identical every 600 ticks  —  10/10 checkpoints identical; last: t6000:(2066,808) n5 s6 h0
+PASS  alignment bot: WIN on >= 3 of 5 seeds  —  5/5 — seed 11: win nodes=20/20 sparks=8 hearts=3 ticks=2686 | seed 23: win nodes=20/20 sparks=7 hearts=2 ticks=2462 | seed 37: win nodes=20/20 sparks=4 hearts=2 ticks=2817 | seed 54: win nodes=20/20 sparks=8 hearts=3 ticks=4336 | seed 68: win nodes=20/20 sparks=6 hearts=1 ticks=2596
+ALL CHECKS PASS

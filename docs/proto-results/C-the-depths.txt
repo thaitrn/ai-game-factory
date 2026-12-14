@@ -1,0 +1,10 @@
+PASS connectivity over 100 seeds — 100/100 OK (spawn→exit reachable, 8/8 distinct cells on reachable floor, spikes present)
+PASS determinism seed 7, 3000 scripted ticks x2 — serialized state 1141 chars, identical=true
+PASS bot seed 1 — won, ticks=1965/6000, cells=8/8, o2=94, hp=100
+PASS bot seed 2 — won, ticks=1978/6000, cells=8/8, o2=94, hp=100
+PASS bot seed 3 — won, ticks=1931/6000, cells=8/8, o2=92, hp=100
+PASS bot seed 4 — won, ticks=1638/6000, cells=8/8, o2=98, hp=100
+PASS bot seed 5 — won, ticks=1969/6000, cells=8/8, o2=93, hp=100
+PASS greedy bot win rate 5/5 (threshold >=3/5)
+---
+invariant failures: 0

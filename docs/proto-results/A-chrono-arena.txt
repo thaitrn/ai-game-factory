@@ -1,0 +1,10 @@
+PASS  determinism (seed 1234, 3600 identical ticks)
+      state JSON 702 chars matched=true, score=36, hp=0, enemies=4, outcome=lose
+PASS  different seed diverges (seed 4321 vs 1234)
+      seed 1234 score=36 hp=0 | seed 4321 score=36 hp=0, states differ=true
+PASS  rewind 2s restores world snapshot (seed 42)
+      hp 100->100->100, enemies 2->4->2, score kept 24, energy left 99.3, survived kept 7.00s, world matched=true
+PASS  headless bot (seed 7, 3600 ticks, random-walk + fire + panic rewind)
+      ticks=3600, minHp=0, maxEnemies=7, score=1454, outcome=lose@tick3220, rewindTicks=330, firstViolationTick=-1
+---
+4 checks, 0 failed
