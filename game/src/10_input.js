@@ -52,6 +52,12 @@
         if (ev.button === 0) st.fireHeld = false;
       });
       canvas.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      // Focus lost mid-keypress must not leave movement stuck after resume.
+      window.addEventListener('blur', function () {
+        st.keys = {};
+        st.fireHeld = false;
+        st.dashBuf = 0;
+      });
 
       // Called before each game tick: decrements the dash buffer.
       st.beginTick = function () {
@@ -59,10 +65,11 @@
       };
 
       // Snapshot consumed by game.update(); one-shot edges survive exactly one tick.
-      st.snapshot = function () {
+      // ax/ay are the aim DELTA from the player (world coords), so callers pass the origin.
+      st.snapshot = function (originX, originY) {
         return {
           up: !!st.keys.up, down: !!st.keys.down, left: !!st.keys.left, right: !!st.keys.right,
-          ax: st.mouseX, ay: st.mouseY,
+          ax: st.mouseX - (originX || 0), ay: st.mouseY - (originY || 0),
           fire: st.fireHeld,
           dash: st.dashBuf > 0,
           pause: st.pauseEdge,

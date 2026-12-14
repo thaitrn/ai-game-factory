@@ -24,10 +24,14 @@
     return Math.max(C.minInterval, i);
   }
 
+  // Monotone composition unlocks (fixes the wave-2 shooter overweight — QA C-12/R-2):
+  // shooters ramp 15% → 25% → 30%, splitters ramp 0 → 10% → 20%.
   function pickType(game) {
     var n = game.wave, r = game.rng.next();
-    if (n >= 3 && r < 0.2) return 'splitter';
-    if (n >= 2 && r < 0.5) return 'shooter';
+    var sp = n < 3 ? 0 : (n === 3 ? 0.10 : 0.20);
+    var sh = n < 2 ? 0 : (n === 2 ? 0.15 : (n === 3 ? 0.25 : 0.30));
+    if (r < sp) return 'splitter';
+    if (r < sp + sh) return 'shooter';
     return 'chaser';
   }
 
@@ -61,6 +65,7 @@
     var alive = s.enemies.length + s.telegraphs.length;
     if (alive >= C.maxAlive) return;
     s.spawnT -= NR.TICK;
+    if (s.spawnT < -1) s.spawnT = -1; // bounded: blocked spawns cannot accumulate an instant burst
     var guard = 0;
     while (s.spawnT <= 0 && s.budget > 0 && s.enemies.length + s.telegraphs.length < C.maxAlive && guard < 8) {
       queueSpawn(s);
@@ -89,7 +94,6 @@
     s.rerollsThisOffer = 0;
     s.budget = budgetFor(s, s.wave);
     s.spawnT = 0.6;
-    if (s.wave > C.win) return; // unreachable guard; win handled in clear
     if ((s.wave - 1) % C.healEveryWaves === 0) {
       s.player.hp = Math.min(s.player.maxHp, s.player.hp + C.healAmount);
     }

@@ -23,6 +23,9 @@
     if (!isNum(p.x) || !isNum(p.y) || p.x < p.r - 0.01 || p.x > NR.WIDTH - p.r + 0.01 ||
         p.y < p.r - 0.01 || p.y > NR.HEIGHT - p.r + 0.01) bad('player bounds ' + p.x + ',' + p.y);
     if (p.dashCd < 0 || p.inv < 0 || p.dashT < 0) bad('player timers negative');
+    var aimLen = Math.sqrt(p.aimX * p.aimX + p.aimY * p.aimY);
+    if (aimLen < 0.99 || aimLen > 1.01) bad('aim not unit length: ' + aimLen);
+    if (!isNum(p.vx) || !isNum(p.vy)) bad('player velocity nonfinite');
 
     for (var u = 0; u < UPGRADES.length; u++) {
       var id = UPGRADES[u].id;
@@ -30,9 +33,13 @@
     }
 
     var maxId = s.eid;
+    var seenIds = {};
     for (var i = 0; i < s.enemies.length; i++) {
       var e = s.enemies[i];
       if (e.hp <= 0) bad('dead enemy in list id=' + e.id);
+      if (e.hp > e.maxHp) bad('enemy healed past maxHp id=' + e.id + ' hp=' + e.hp + '/' + e.maxHp);
+      if (seenIds[e.id]) bad('duplicate enemy id ' + e.id);
+      seenIds[e.id] = true;
       if (!isNum(e.x) || !isNum(e.y) || e.x < e.r - 0.01 || e.x > NR.WIDTH - e.r + 0.01 ||
           e.y < e.r - 0.01 || e.y > NR.HEIGHT - e.r + 0.01) bad('enemy bounds id=' + e.id);
       if (ETYPES.indexOf(e.type) < 0) bad('enemy type=' + e.type);
@@ -43,6 +50,7 @@
       var bl = s.bullets[b];
       if (!isNum(bl.x) || !isNum(bl.y) || !isNum(bl.vx) || !isNum(bl.vy)) bad('bullet nonfinite idx=' + b);
       if (typeof bl.foe !== 'boolean') bad('bullet foe flag');
+      if (!isNum(bl.dmg) || bl.dmg <= 0) bad('bullet dmg=' + bl.dmg);
     }
     for (var o = 0; o < s.orbs.length; o++) {
       var ob = s.orbs[o];
@@ -54,6 +62,7 @@
       if (ETYPES.indexOf(tg.type) < 0) bad('telegraph type=' + tg.type);
       if (!isNum(tg.t) || tg.t < -0.001 || tg.t > tg.max + 0.001) bad('telegraph t=' + tg.t);
     }
+    if (!isNum(s.spawnT) || s.spawnT < -1.001 || s.spawnT > 60) bad('spawnT=' + s.spawnT);
     if (s.phase === 'upgrade') {
       if (!s.offers.length) bad('upgrade phase with no offers');
       for (var f = 0; f < s.offers.length; f++) {
@@ -102,11 +111,13 @@
         x: s.player.x, y: s.player.y, r: s.player.r, hp: s.player.hp, maxHp: s.player.maxHp,
         speed: s.player.speed, aimX: s.player.aimX, aimY: s.player.aimY,
         fireCd: s.player.fireCd, dashCd: s.player.dashCd, dashT: s.player.dashT,
-        dx: s.player.dx, dy: s.player.dy, inv: s.player.inv
+        dx: s.player.dx, dy: s.player.dy, inv: s.player.inv,
+        vx: s.player.vx, vy: s.player.vy
       },
       enemies: s.enemies.map(function (e) {
         return { id: e.id, type: e.type, x: e.x, y: e.y, r: e.r, hp: e.hp, maxHp: e.maxHp,
-          speed: e.speed, dmg: e.dmg, elite: e.elite, fireT: e.fireT, touchT: e.touchT, flash: e.flash };
+          speed: e.speed, dmg: e.dmg, elite: e.elite, fireT: e.fireT, touchT: e.touchT, flash: e.flash,
+          pursuitT: e.pursuitT };
       }),
       bullets: s.bullets.map(function (b) {
         return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, r: b.r, life: b.life, foe: b.foe,
@@ -117,11 +128,6 @@
         return { x: t.x, y: t.y, type: t.type, elite: t.elite, t: t.t, max: t.max };
       })
     };
-  }
-
-  function restoreArray(s, key, count, itemFn) {
-    var arr = s[key];
-    if (!Array.isArray(arr) || arr.length !== count) throw new Error('deserialize: ' + key + ' length mismatch');
   }
 
   function deserializeGame(obj) {
@@ -138,8 +144,9 @@
       s.prevPhase = obj.prevPhase;
     }
     s.wave = int(obj.wave, 'wave', 1, NR.CONFIG.wave.win);
-    s.budget = int(obj.budget, 'budget', 0, 1e6);
+    s.budget = int(obj.budget, 'budget', -10, 1e6); // queue cost can legitimately overshoot by a few points
     s.spawnT = num(obj.spawnT, 'spawnT');
+    if (s.spawnT < -1 || s.spawnT > 60) throw new Error('deserialize: spawnT out of range');
     s.credits = int(obj.credits, 'credits', 0, 1e9);
     s.score = num(obj.score, 'score');
     s.kills = int(obj.kills, 'kills', 0, 1e9);
@@ -155,12 +162,15 @@
     }
 
     var p = obj.player, sp = s.player;
-    ['x', 'y', 'r', 'hp', 'maxHp', 'speed', 'aimX', 'aimY', 'fireCd', 'dashCd', 'dashT', 'dx', 'dy', 'inv']
+    ['x', 'y', 'r', 'hp', 'maxHp', 'speed', 'aimX', 'aimY', 'fireCd', 'dashCd', 'dashT', 'dx', 'dy', 'inv', 'vx', 'vy']
       .forEach(function (k) { sp[k] = num(p ? p[k] : undefined, 'player.' + k); });
     if (sp.hp < 0 || sp.hp > sp.maxHp) throw new Error('deserialize: player.hp bounds');
+    var aimLen = Math.sqrt(sp.aimX * sp.aimX + sp.aimY * sp.aimY);
+    if (aimLen < 0.99 || aimLen > 1.01) throw new Error('deserialize: aim not unit length');
 
     if (!Array.isArray(obj.enemies) || !Array.isArray(obj.bullets) ||
         !Array.isArray(obj.orbs) || !Array.isArray(obj.telegraphs)) throw new Error('deserialize: arrays missing');
+    var seenIds = {};
     s.enemies = obj.enemies.map(function (e, i) {
       if (ETYPES.indexOf(e.type) < 0) throw new Error('deserialize: enemy type');
       var out = {
@@ -170,20 +180,26 @@
         speed: num(e.speed, 'enemy.speed'),
         dmg: num(e.dmg, 'enemy.dmg'), elite: bool(e.elite, 'enemy.elite'),
         fireT: num(e.fireT, 'enemy.fireT'), touchT: num(e.touchT, 'enemy.touchT'),
-        flash: num(e.flash, 'enemy.flash')
+        flash: num(e.flash, 'enemy.flash'),
+        pursuitT: num(e.pursuitT, 'enemy.pursuitT')
       };
       if (out.hp <= 0) throw new Error('deserialize: dead enemy');
+      if (out.hp > out.maxHp) throw new Error('deserialize: enemy healed past maxHp');
+      if (seenIds[out.id]) throw new Error('deserialize: duplicate enemy id ' + out.id);
+      seenIds[out.id] = true;
       if (out.x < out.r - 0.01 || out.x > NR.WIDTH - out.r + 0.01 ||
           out.y < out.r - 0.01 || out.y > NR.HEIGHT - out.r + 0.01) throw new Error('deserialize: enemy bounds');
       return out;
     });
     s.bullets = obj.bullets.map(function (b) {
       if (!Array.isArray(b.hit)) throw new Error('deserialize: bullet.hit');
+      var dmg = num(b.dmg, 'bullet.dmg');
+      if (dmg <= 0) throw new Error('deserialize: bullet dmg must be positive');
       return {
         x: num(b.x, 'bullet.x'), y: num(b.y, 'bullet.y'),
         vx: num(b.vx, 'bullet.vx'), vy: num(b.vy, 'bullet.vy'),
         r: num(b.r, 'bullet.r'), life: num(b.life, 'bullet.life'),
-        foe: bool(b.foe, 'bullet.foe'), dmg: num(b.dmg, 'bullet.dmg'),
+        foe: bool(b.foe, 'bullet.foe'), dmg: dmg,
         pierce: int(b.pierce, 'bullet.pierce', 0, 10),
         hit: b.hit.map(function (h) { return int(h, 'bullet.hitItem', 1, 1e9); })
       };
@@ -197,7 +213,6 @@
       return { x: num(t.x, 'tg.x'), y: num(t.y, 'tg.y'), type: t.type,
         elite: bool(t.elite, 'tg.elite'), t: num(t.t, 'tg.t'), max: num(t.max, 'tg.max') };
     });
-    restoreArray(s, 'enemies', s.enemies.length, null);
 
     if (obj.offers !== undefined && obj.offers !== null) {
       if (!Array.isArray(obj.offers)) throw new Error('deserialize: offers');

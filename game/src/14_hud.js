@@ -70,9 +70,17 @@
         var b = document.createElement('button');
         b.className = 'offer';
         b.style.borderColor = NR.RARITY[of.rarity].color;
-        b.innerHTML = '<span class="key">' + (i + 1) + '</span><b>' + of.name + ' +' + of.levels +
-          '</b><em style="color:' + NR.RARITY[of.rarity].color + '">' + NR.RARITY[of.rarity].label +
-          '</em><small>' + of.desc + '</small>';
+        // built from DOM nodes (no innerHTML) so state strings can never become markup (QA C-4)
+        var key = document.createElement('span');
+        key.className = 'key'; key.textContent = String(i + 1);
+        var name = document.createElement('b');
+        name.textContent = of.name + ' +' + of.levels;
+        var rar = document.createElement('em');
+        rar.style.color = NR.RARITY[of.rarity].color;
+        rar.textContent = NR.RARITY[of.rarity].label;
+        var desc = document.createElement('small');
+        desc.textContent = of.desc;
+        b.appendChild(key); b.appendChild(name); b.appendChild(rar); b.appendChild(desc);
         b.addEventListener('click', function () { cb.onPick(i); });
         return b;
       }

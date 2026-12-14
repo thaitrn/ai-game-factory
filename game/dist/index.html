@@ -242,7 +242,6 @@
       if (k === 0 && s.pity >= C.pityOffers) { rarity = 'epic'; s.pity = 0; }
       else rarity = rollRarity(s.rng);
       var levels = Math.min(NR.RARITY[rarity].levels, up.max - s.up[up.id]);
-      if (levels <= 0) { levels = 1; }
       offers.push({ id: up.id, name: up.name, desc: up.desc, rarity: rarity, levels: levels });
     }
     return offers;
@@ -324,10 +323,14 @@
     return Math.max(C.minInterval, i);
   }
 
+  // Monotone composition unlocks (fixes the wave-2 shooter overweight — QA C-12/R-2):
+  // shooters ramp 15% → 25% → 30%, splitters ramp 0 → 10% → 20%.
   function pickType(game) {
     var n = game.wave, r = game.rng.next();
-    if (n >= 3 && r < 0.2) return 'splitter';
-    if (n >= 2 && r < 0.5) return 'shooter';
+    var sp = n < 3 ? 0 : (n === 3 ? 0.10 : 0.20);
+    var sh = n < 2 ? 0 : (n === 2 ? 0.15 : (n === 3 ? 0.25 : 0.30));
+    if (r < sp) return 'splitter';
+    if (r < sp + sh) return 'shooter';
     return 'chaser';
   }
 
@@ -361,6 +364,7 @@
     var alive = s.enemies.length + s.telegraphs.length;
     if (alive >= C.maxAlive) return;
     s.spawnT -= NR.TICK;
+    if (s.spawnT < -1) s.spawnT = -1; // bounded: blocked spawns cannot accumulate an instant burst
     var guard = 0;
     while (s.spawnT <= 0 && s.budget > 0 && s.enemies.length + s.telegraphs.length < C.maxAlive && guard < 8) {
       queueSpawn(s);
@@ -389,7 +393,6 @@
     s.rerollsThisOffer = 0;
     s.budget = budgetFor(s, s.wave);
     s.spawnT = 0.6;
-    if (s.wave > C.win) return; // unreachable guard; win handled in clear
     if ((s.wave - 1) % C.healEveryWaves === 0) {
       s.player.hp = Math.min(s.player.maxHp, s.player.hp + C.healAmount);
     }
@@ -443,12 +446,13 @@
       hp: hp, maxHp: hp,
       speed: t.speed * spScale * (elite ? C.elite.speedMult : 1),
       dmg: t.dmg, elite: !!elite,
-      fireT: 0.7 + s.rng.next() * 0.9, touchT: 0, flash: 0
+      fireT: 0.7 + s.rng.next() * 0.9, touchT: 0, flash: 0, pursuitT: 0
     });
   }
 
   function damagePlayer(s, dmg, srcX, srcY) {
     var p = s.player;
+    if (!(dmg > 0)) return false; // hostile non-positive damage cannot heal the player
     if (p.inv > 0 || p.dashT > 0) return false;
     p.hp -= dmg;
     p.inv = C.damage.iframes; // oneshot protection
@@ -493,7 +497,7 @@
     var ax = isFinite(input.ax) ? input.ax : 0; // hostile/non-finite aim input is treated as absent
     var ay = isFinite(input.ay) ? input.ay : 0;
     var al = Math.sqrt(ax * ax + ay * ay);
-    if (al > 0.001) { p.aimX = ax / al; p.aimY = ay / al; }
+    if (al > 0.001 && al < 1e9) { p.aimX = ax / al; p.aimY = ay / al; } // overflow guard: huge finite deltas are ignored too
 
     var mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     var my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
@@ -514,10 +518,13 @@
       p.x += p.dx * C.dash.speed * TICK;
       p.y += p.dy * C.dash.speed * TICK;
       p.dashT = Math.max(0, p.dashT - TICK);
+      p.vx = p.dx * C.dash.speed; p.vy = p.dy * C.dash.speed;
     } else {
       var spd = p.speed * (1 + 0.10 * s.up.speed);
       p.x += mx * spd * TICK;
       p.y += my * spd * TICK;
+      p.vx = ml > 0 ? mx * spd : 0;
+      p.vy = ml > 0 ? my * spd : 0;
     }
     // Hard clamp: no input, dash or knockback can push the player out of the arena.
     p.x = NR.clamp(p.x, p.r, W - p.r);
@@ -545,6 +552,13 @@
       var d = Math.sqrt(dx * dx + dy * dy) || 1;
       e.flash = Math.max(0, e.flash - TICK);
       e.touchT = Math.max(0, e.touchT - TICK);
+      // Pursuit ramp (balance R-1): chasers gain speed the longer they actively pursue,
+      // so pure out-ranging stops being safe. +6%/s, capped +75%.
+      var speedNow = e.speed;
+      if (e.type === 'chaser' || e.type === 'mini') {
+        if (d < 400) e.pursuitT += TICK;
+        speedNow = e.speed * (1 + Math.min(0.75, 0.06 * e.pursuitT));
+      }
       if (e.type === 'shooter') {
         var band = d > 260 ? 1 : (d < 200 ? -1 : 0);
         var strafe = Math.sin((s.tick + e.id * 37) / 42);
@@ -553,14 +567,20 @@
         e.fireT -= TICK;
         if (e.fireT <= 0 && d < 520) {
           e.fireT = 1.4;
+          // lead the shot at a moving player: punishes linear kiting (balance R-1)
+          var moving = Math.abs(p.vx) + Math.abs(p.vy) > 80;
+          var tx = moving ? p.x + p.vx * 0.25 : p.x;
+          var ty = moving ? p.y + p.vy * 0.25 : p.y;
+          var bdx = tx - e.x, bdy = ty - e.y;
+          var bd = Math.sqrt(bdx * bdx + bdy * bdy) || 1;
           s.bullets.push({
-            x: e.x, y: e.y, vx: (dx / d) * C.bullet.foeSpeed, vy: (dy / d) * C.bullet.foeSpeed,
+            x: e.x, y: e.y, vx: (bdx / bd) * C.bullet.foeSpeed, vy: (bdy / bd) * C.bullet.foeSpeed,
             r: C.bullet.foeR, life: C.bullet.foeLife, foe: true, dmg: e.dmg, pierce: 0, hit: []
           });
         }
       } else {
-        e.x += (dx / d) * e.speed * TICK;
-        e.y += (dy / d) * e.speed * TICK;
+        e.x += (dx / d) * speedNow * TICK;
+        e.y += (dy / d) * speedNow * TICK;
       }
       if (d < e.r + p.r && e.touchT <= 0 && damagePlayer(s, e.dmg, e.x, e.y)) e.touchT = 0.6;
     }
@@ -626,7 +646,8 @@
           if (e.hp <= 0) continue; // already killed this tick by another bullet
           if (b.hit.indexOf(e.id) >= 0) continue;
           if (Math.sqrt((b.x - e.x) * (b.x - e.x) + (b.y - e.y) * (b.y - e.y)) >= b.r + e.r) continue;
-          e.hp -= b.dmg;
+          if (b.dmg <= 0) { dead.push(b); removed = true; break; } // hostile/negative dmg cannot heal
+          e.hp = Math.max(0, e.hp - b.dmg);
           e.flash = 0.1;
           b.hit.push(e.id);
           s.events.push({ t: 'hit', x: b.x, y: b.y });
@@ -659,7 +680,8 @@
       o.x += o.vx * TICK; o.y += o.vy * TICK;
       o.x = NR.clamp(o.x, o.r, W - o.r);
       o.y = NR.clamp(o.y, o.r, H - o.r);
-      if (d < p.r + o.r) {
+      var d2 = Math.sqrt((p.x - o.x) * (p.x - o.x) + (p.y - o.y) * (p.y - o.y));
+      if (d2 < p.r + o.r) { // pickup measured after the orb moved (C-11)
         s.credits += Math.round(o.value * mult);
         o.got = true;
         s.hints.orb = true;
@@ -696,7 +718,7 @@
     s.time = 0;
     s.phase = 'playing';
     s.prevPhase = null;
-    s.wave = opts.wave > 1 ? Math.floor(opts.wave) : 1;
+    s.wave = opts.wave > 1 ? NR.clamp(Math.floor(opts.wave), 1, C.wave.win) : 1;
     s.enemies = []; s.bullets = []; s.orbs = []; s.telegraphs = [];
     s.credits = 0; s.score = 0; s.kills = 0;
     s.pity = 0; s.rerollsThisOffer = 0; s.offers = [];
@@ -704,7 +726,8 @@
     s.player = {
       x: NR.WIDTH / 2, y: NR.HEIGHT / 2, r: C.player.r,
       hp: C.player.hp, maxHp: C.player.hp, speed: C.player.speed,
-      aimX: 1, aimY: 0, fireCd: 0, dashCd: 0, dashT: 0, dx: 0, dy: 0, inv: 0
+      aimX: 1, aimY: 0, fireCd: 0, dashCd: 0, dashT: 0, dx: 0, dy: 0, inv: 0,
+      vx: 0, vy: 0
     };
     s.timeSinceDamage = 0;
     s.events = [];
@@ -804,6 +827,9 @@
     if (!isNum(p.x) || !isNum(p.y) || p.x < p.r - 0.01 || p.x > NR.WIDTH - p.r + 0.01 ||
         p.y < p.r - 0.01 || p.y > NR.HEIGHT - p.r + 0.01) bad('player bounds ' + p.x + ',' + p.y);
     if (p.dashCd < 0 || p.inv < 0 || p.dashT < 0) bad('player timers negative');
+    var aimLen = Math.sqrt(p.aimX * p.aimX + p.aimY * p.aimY);
+    if (aimLen < 0.99 || aimLen > 1.01) bad('aim not unit length: ' + aimLen);
+    if (!isNum(p.vx) || !isNum(p.vy)) bad('player velocity nonfinite');
 
     for (var u = 0; u < UPGRADES.length; u++) {
       var id = UPGRADES[u].id;
@@ -811,9 +837,13 @@
     }
 
     var maxId = s.eid;
+    var seenIds = {};
     for (var i = 0; i < s.enemies.length; i++) {
       var e = s.enemies[i];
       if (e.hp <= 0) bad('dead enemy in list id=' + e.id);
+      if (e.hp > e.maxHp) bad('enemy healed past maxHp id=' + e.id + ' hp=' + e.hp + '/' + e.maxHp);
+      if (seenIds[e.id]) bad('duplicate enemy id ' + e.id);
+      seenIds[e.id] = true;
       if (!isNum(e.x) || !isNum(e.y) || e.x < e.r - 0.01 || e.x > NR.WIDTH - e.r + 0.01 ||
           e.y < e.r - 0.01 || e.y > NR.HEIGHT - e.r + 0.01) bad('enemy bounds id=' + e.id);
       if (ETYPES.indexOf(e.type) < 0) bad('enemy type=' + e.type);
@@ -824,6 +854,7 @@
       var bl = s.bullets[b];
       if (!isNum(bl.x) || !isNum(bl.y) || !isNum(bl.vx) || !isNum(bl.vy)) bad('bullet nonfinite idx=' + b);
       if (typeof bl.foe !== 'boolean') bad('bullet foe flag');
+      if (!isNum(bl.dmg) || bl.dmg <= 0) bad('bullet dmg=' + bl.dmg);
     }
     for (var o = 0; o < s.orbs.length; o++) {
       var ob = s.orbs[o];
@@ -835,6 +866,7 @@
       if (ETYPES.indexOf(tg.type) < 0) bad('telegraph type=' + tg.type);
       if (!isNum(tg.t) || tg.t < -0.001 || tg.t > tg.max + 0.001) bad('telegraph t=' + tg.t);
     }
+    if (!isNum(s.spawnT) || s.spawnT < -1.001 || s.spawnT > 60) bad('spawnT=' + s.spawnT);
     if (s.phase === 'upgrade') {
       if (!s.offers.length) bad('upgrade phase with no offers');
       for (var f = 0; f < s.offers.length; f++) {
@@ -883,11 +915,13 @@
         x: s.player.x, y: s.player.y, r: s.player.r, hp: s.player.hp, maxHp: s.player.maxHp,
         speed: s.player.speed, aimX: s.player.aimX, aimY: s.player.aimY,
         fireCd: s.player.fireCd, dashCd: s.player.dashCd, dashT: s.player.dashT,
-        dx: s.player.dx, dy: s.player.dy, inv: s.player.inv
+        dx: s.player.dx, dy: s.player.dy, inv: s.player.inv,
+        vx: s.player.vx, vy: s.player.vy
       },
       enemies: s.enemies.map(function (e) {
         return { id: e.id, type: e.type, x: e.x, y: e.y, r: e.r, hp: e.hp, maxHp: e.maxHp,
-          speed: e.speed, dmg: e.dmg, elite: e.elite, fireT: e.fireT, touchT: e.touchT, flash: e.flash };
+          speed: e.speed, dmg: e.dmg, elite: e.elite, fireT: e.fireT, touchT: e.touchT, flash: e.flash,
+          pursuitT: e.pursuitT };
       }),
       bullets: s.bullets.map(function (b) {
         return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, r: b.r, life: b.life, foe: b.foe,
@@ -898,11 +932,6 @@
         return { x: t.x, y: t.y, type: t.type, elite: t.elite, t: t.t, max: t.max };
       })
     };
-  }
-
-  function restoreArray(s, key, count, itemFn) {
-    var arr = s[key];
-    if (!Array.isArray(arr) || arr.length !== count) throw new Error('deserialize: ' + key + ' length mismatch');
   }
 
   function deserializeGame(obj) {
@@ -919,8 +948,9 @@
       s.prevPhase = obj.prevPhase;
     }
     s.wave = int(obj.wave, 'wave', 1, NR.CONFIG.wave.win);
-    s.budget = int(obj.budget, 'budget', 0, 1e6);
+    s.budget = int(obj.budget, 'budget', -10, 1e6); // queue cost can legitimately overshoot by a few points
     s.spawnT = num(obj.spawnT, 'spawnT');
+    if (s.spawnT < -1 || s.spawnT > 60) throw new Error('deserialize: spawnT out of range');
     s.credits = int(obj.credits, 'credits', 0, 1e9);
     s.score = num(obj.score, 'score');
     s.kills = int(obj.kills, 'kills', 0, 1e9);
@@ -936,12 +966,15 @@
     }
 
     var p = obj.player, sp = s.player;
-    ['x', 'y', 'r', 'hp', 'maxHp', 'speed', 'aimX', 'aimY', 'fireCd', 'dashCd', 'dashT', 'dx', 'dy', 'inv']
+    ['x', 'y', 'r', 'hp', 'maxHp', 'speed', 'aimX', 'aimY', 'fireCd', 'dashCd', 'dashT', 'dx', 'dy', 'inv', 'vx', 'vy']
       .forEach(function (k) { sp[k] = num(p ? p[k] : undefined, 'player.' + k); });
     if (sp.hp < 0 || sp.hp > sp.maxHp) throw new Error('deserialize: player.hp bounds');
+    var aimLen = Math.sqrt(sp.aimX * sp.aimX + sp.aimY * sp.aimY);
+    if (aimLen < 0.99 || aimLen > 1.01) throw new Error('deserialize: aim not unit length');
 
     if (!Array.isArray(obj.enemies) || !Array.isArray(obj.bullets) ||
         !Array.isArray(obj.orbs) || !Array.isArray(obj.telegraphs)) throw new Error('deserialize: arrays missing');
+    var seenIds = {};
     s.enemies = obj.enemies.map(function (e, i) {
       if (ETYPES.indexOf(e.type) < 0) throw new Error('deserialize: enemy type');
       var out = {
@@ -951,20 +984,26 @@
         speed: num(e.speed, 'enemy.speed'),
         dmg: num(e.dmg, 'enemy.dmg'), elite: bool(e.elite, 'enemy.elite'),
         fireT: num(e.fireT, 'enemy.fireT'), touchT: num(e.touchT, 'enemy.touchT'),
-        flash: num(e.flash, 'enemy.flash')
+        flash: num(e.flash, 'enemy.flash'),
+        pursuitT: num(e.pursuitT, 'enemy.pursuitT')
       };
       if (out.hp <= 0) throw new Error('deserialize: dead enemy');
+      if (out.hp > out.maxHp) throw new Error('deserialize: enemy healed past maxHp');
+      if (seenIds[out.id]) throw new Error('deserialize: duplicate enemy id ' + out.id);
+      seenIds[out.id] = true;
       if (out.x < out.r - 0.01 || out.x > NR.WIDTH - out.r + 0.01 ||
           out.y < out.r - 0.01 || out.y > NR.HEIGHT - out.r + 0.01) throw new Error('deserialize: enemy bounds');
       return out;
     });
     s.bullets = obj.bullets.map(function (b) {
       if (!Array.isArray(b.hit)) throw new Error('deserialize: bullet.hit');
+      var dmg = num(b.dmg, 'bullet.dmg');
+      if (dmg <= 0) throw new Error('deserialize: bullet dmg must be positive');
       return {
         x: num(b.x, 'bullet.x'), y: num(b.y, 'bullet.y'),
         vx: num(b.vx, 'bullet.vx'), vy: num(b.vy, 'bullet.vy'),
         r: num(b.r, 'bullet.r'), life: num(b.life, 'bullet.life'),
-        foe: bool(b.foe, 'bullet.foe'), dmg: num(b.dmg, 'bullet.dmg'),
+        foe: bool(b.foe, 'bullet.foe'), dmg: dmg,
         pierce: int(b.pierce, 'bullet.pierce', 0, 10),
         hit: b.hit.map(function (h) { return int(h, 'bullet.hitItem', 1, 1e9); })
       };
@@ -978,7 +1017,6 @@
       return { x: num(t.x, 'tg.x'), y: num(t.y, 'tg.y'), type: t.type,
         elite: bool(t.elite, 'tg.elite'), t: num(t.t, 'tg.t'), max: num(t.max, 'tg.max') };
     });
-    restoreArray(s, 'enemies', s.enemies.length, null);
 
     if (obj.offers !== undefined && obj.offers !== null) {
       if (!Array.isArray(obj.offers)) throw new Error('deserialize: offers');
@@ -1067,6 +1105,12 @@
         if (ev.button === 0) st.fireHeld = false;
       });
       canvas.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      // Focus lost mid-keypress must not leave movement stuck after resume.
+      window.addEventListener('blur', function () {
+        st.keys = {};
+        st.fireHeld = false;
+        st.dashBuf = 0;
+      });
 
       // Called before each game tick: decrements the dash buffer.
       st.beginTick = function () {
@@ -1074,10 +1118,11 @@
       };
 
       // Snapshot consumed by game.update(); one-shot edges survive exactly one tick.
-      st.snapshot = function () {
+      // ax/ay are the aim DELTA from the player (world coords), so callers pass the origin.
+      st.snapshot = function (originX, originY) {
         return {
           up: !!st.keys.up, down: !!st.keys.down, left: !!st.keys.left, right: !!st.keys.right,
-          ax: st.mouseX, ay: st.mouseY,
+          ax: st.mouseX - (originX || 0), ay: st.mouseY - (originY || 0),
           fire: st.fireHeld,
           dash: st.dashBuf > 0,
           pause: st.pauseEdge,
@@ -1108,8 +1153,17 @@
   NR.Audio = {
     make: function () {
       var ctx = null, master = null, duck = null, noiseBuf = null;
-      var voices = 0, MAX_VOICES = 24, duckUntil = 0;
+      var voiceStamps = [], MAX_VOICES = 24, duckUntil = 0;
       var volume = 0.8, enabled = true;
+
+      // Rolling 1 s window instead of a decrement counter — immune to background-tab timer
+      // throttling (QA C-6).
+      function voices() {
+        var nowMs = Date.now();
+        while (voiceStamps.length && nowMs - voiceStamps[0] > 1000) voiceStamps.shift();
+        return voiceStamps.length;
+      }
+      function stampVoice() { voiceStamps.push(Date.now()); }
 
       function ensure() {
         if (ctx) return true;
@@ -1153,7 +1207,7 @@
 
       function osc(type, f0, f1, dur, base, dist, delay) {
         if (!ensure() || !enabled) return;
-        if (voices >= MAX_VOICES && base < 0.2) return; // prioritization: drop quiet sounds first
+        if (voices() >= MAX_VOICES && base < 0.2) return; // prioritization: drop quiet sounds first
         try {
           var t = now() + (delay || 0);
           var o = ctx.createOscillator();
@@ -1166,14 +1220,13 @@
           o.connect(g);
           o.start(t);
           o.stop(t + dur + 0.02);
-          voices++;
-          setTimeout(function () { voices--; }, (delay || 0) * 1000 + dur * 1000 + 40);
+          stampVoice();
         } catch (e) {}
       }
 
       function noise(dur, base, dist, filterFreq, sweepTo) {
         if (!ensure() || !enabled) return;
-        if (voices >= MAX_VOICES && base < 0.2) return;
+        if (voices() >= MAX_VOICES && base < 0.2) return;
         try {
           var t = now();
           var src = ctx.createBufferSource();
@@ -1188,8 +1241,7 @@
           src.connect(f); f.connect(g);
           src.start(t);
           src.stop(t + dur + 0.02);
-          voices++;
-          setTimeout(function () { voices--; }, dur * 1000 + 40);
+          stampVoice();
         } catch (e) {}
       }
 
@@ -1221,7 +1273,7 @@
         setVolume: function (v) { volume = NR.clamp(v, 0, 1); if (master) { try { master.gain.value = volume; } catch (e) {} } },
         setEnabled: function (on) { enabled = on; },
         isEnabled: function () { return enabled; },
-        stats: function () { return { voices: voices, ctx: !!ctx }; }
+        stats: function () { return { voices: voices(), ctx: !!ctx }; }
       };
     }
   };
@@ -1604,9 +1656,17 @@
         var b = document.createElement('button');
         b.className = 'offer';
         b.style.borderColor = NR.RARITY[of.rarity].color;
-        b.innerHTML = '<span class="key">' + (i + 1) + '</span><b>' + of.name + ' +' + of.levels +
-          '</b><em style="color:' + NR.RARITY[of.rarity].color + '">' + NR.RARITY[of.rarity].label +
-          '</em><small>' + of.desc + '</small>';
+        // built from DOM nodes (no innerHTML) so state strings can never become markup (QA C-4)
+        var key = document.createElement('span');
+        key.className = 'key'; key.textContent = String(i + 1);
+        var name = document.createElement('b');
+        name.textContent = of.name + ' +' + of.levels;
+        var rar = document.createElement('em');
+        rar.style.color = NR.RARITY[of.rarity].color;
+        rar.textContent = NR.RARITY[of.rarity].label;
+        var desc = document.createElement('small');
+        desc.textContent = of.desc;
+        b.appendChild(key); b.appendChild(name); b.appendChild(rar); b.appendChild(desc);
         b.addEventListener('click', function () { cb.onPick(i); });
         return b;
       }
@@ -1700,7 +1760,7 @@
     // ?autoplay=1 lets a demo kiter drive movement/fire/picks (pause & reroll stay manual).
     var q = new URLSearchParams(location.search);
     var seed = q.get('seed') ? (parseInt(q.get('seed'), 10) >>> 0) : (Math.random() * 4294967295) >>> 0;
-    var startWave = q.get('wave') ? parseInt(q.get('wave'), 10) : 1;
+    var startWave = q.get('wave') ? NR.clamp(parseInt(q.get('wave'), 10) || 1, 1, NR.CONFIG.wave.win) : 1;
     var debug = q.get('debug') === '1';
     var autoplay = q.get('autoplay') === '1';
 
@@ -1825,7 +1885,7 @@
       var fy = (dy / d) * 0.7 + (my / 300) * 0.3;
       inp.right = fx > 0.15; inp.left = fx < -0.15;
       inp.down = fy > 0.15; inp.up = fy < -0.15;
-      inp.ax = e.x; inp.ay = e.y;
+      inp.ax = e.x - s.player.x; inp.ay = e.y - s.player.y; // aim contract: delta from player
       if (d < 120 && s.player.dashCd <= 0) inp.dash = true;
       return inp;
     }
@@ -1845,8 +1905,10 @@
         var steps = 0;
         while (acc >= NR.TICK && steps < 5) {
           input.beginTick();
-          var snap = input.snapshot();
+          var snap = input.snapshot(game.state.player.x, game.state.player.y); // aim = cursor − player
           if (autoplay) {
+            // Demo bot: same kiter shape as tests/bots.js but dashes under 120 px, so
+            // ?autoplay statistics intentionally differ slightly from sim statistics (QA C-9).
             var botInp = kiterInput(game.state);
             snap.up = botInp.up; snap.down = botInp.down;
             snap.left = botInp.left; snap.right = botInp.right;

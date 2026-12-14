@@ -238,6 +238,153 @@ CATALOG.push({
   }
 });
 
+// REG-010: browser aim path — absolute mouse coords through Input.snapshot(origin) must
+// produce a delta that steers bullets TOWARD the cursor. Repro of QA BLOCKER C-1/F-1.
+CATALOG.push({
+  id: 'REG-010', title: 'absolute mouse aim converts to player-relative direction',
+  run(NR) {
+    // Load the real browser input module with DOM stubs (never touched by the suite before).
+    const fs = require('fs');
+    const path = require('path');
+    const vm = require('vm');
+    const handlers = {};
+    const fakeWindow = { addEventListener: (t, fn) => { handlers[t] = fn; } };
+    const fakeCanvas = {
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: NR.WIDTH, height: NR.HEIGHT }),
+      addEventListener: (t, fn) => { handlers['canvas:' + t] = fn; }
+    };
+    const savedWindow = globalThis.window;
+    globalThis.window = fakeWindow;
+    let input;
+    try {
+      vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src', '10_input.js'), 'utf8'),
+        { filename: '10_input.js' });
+      input = NR.Input.attach(fakeCanvas); // attach while the stub window is installed
+    } finally { globalThis.window = savedWindow; }
+    // cursor up-left of a player sitting bottom-right (the exact probe QA used)
+    handlers.mousemove({ clientX: 100, clientY: 100 });
+    const snap = input.snapshot(900, 560);
+    approx(snap.ax, -800, 0.001, 'aim delta x');
+    approx(snap.ay, -460, 0.001, 'aim delta y');
+    // through the core: bullet must fly up-left (negative x and y velocity)
+    const game = NR.createGame(110);
+    const s = game.state;
+    s.enemies.length = 0; s.telegraphs.length = 0; s.budget = -1;
+    game.update({ fire: true, ax: snap.ax, ay: snap.ay });
+    game.drainEvents();
+    const b = s.bullets[0];
+    ok(b, 'no bullet fired');
+    ok(b.vx < 0 && b.vy < 0, 'bullet flew away from cursor: vx=' + b.vx + ' vy=' + b.vy);
+    const vd = Math.hypot(b.vx, b.vy);
+    const dot = (b.vx / vd) * (snap.ax / Math.hypot(snap.ax, snap.ay)) +
+                (b.vy / vd) * (snap.ay / Math.hypot(snap.ax, snap.ay));
+    ok(dot > 0.999, 'bullet direction not aligned with cursor: dot=' + dot);
+  }
+});
+
+// REG-011: hostile negative-dmg bullets can neither heal enemies nor the player (QA C-2 #10).
+CATALOG.push({
+  id: 'REG-011', title: 'negative bullet dmg cannot heal enemy or player',
+  run(NR) {
+    const game = NR.createGame(111);
+    const s = game.state;
+    s.enemies.length = 0; s.telegraphs.length = 0; s.orbs.length = 0; s.budget = 0;
+    NR.Entities.spawnEnemy(s, 'chaser', 480, 300, false);
+    const e = s.enemies[0];
+    e.hp = 10;
+    s.bullets.push({ x: e.x, y: e.y, vx: 0, vy: 0, r: 40, life: 1, foe: false,
+      dmg: -100, pierce: 0, hit: [] });
+    const viol = NR.checkInvariants(s);
+    ok(viol.some(v => v.indexOf('bullet dmg') >= 0), 'checker did not flag negative dmg');
+    game.update({});
+    game.drainEvents();
+    approx(e.hp, 10, 0.001, 'enemy healed by negative dmg');
+    ok(e.hp <= e.maxHp, 'enemy hp exceeded maxHp');
+    // player side: hostile foe bullet with negative dmg must not heal
+    s.player.hp = 50;
+    s.bullets.push({ x: s.player.x, y: s.player.y, vx: 0, vy: 0, r: 40, life: 1, foe: true, dmg: -50, pierce: 0, hit: [] });
+    s.player.inv = 0; s.player.dashT = 0;
+    game.update({});
+    game.drainEvents();
+    approx(s.player.hp, 50, 0.001, 'player healed by negative dmg');
+    // and deserialize rejects the tampered payload outright
+    const snap = NR.serializeGame(s);
+    snap.bullets.push({ x: 10, y: 10, vx: 0, vy: 0, r: 4, life: 1, foe: false, dmg: -3, pierce: 0, hit: [] });
+    let threw = false;
+    try { NR.deserializeGame(snap); } catch (err) { threw = err.message.indexOf('dmg') >= 0; }
+    ok(threw, 'deserialize accepted negative bullet dmg');
+  }
+});
+
+// REG-012: duplicate enemy ids are flagged by the checker and rejected by deserialize (QA C-2 #9).
+CATALOG.push({
+  id: 'REG-012', title: 'duplicate enemy ids detected',
+  run(NR) {
+    const game = NR.createGame(112);
+    const s = game.state;
+    NR.Entities.spawnEnemy(s, 'chaser', 100, 100, false);
+    NR.Entities.spawnEnemy(s, 'chaser', 200, 200, false);
+    s.enemies[1].id = s.enemies[0].id;
+    const viol = NR.checkInvariants(s);
+    ok(viol.some(v => v.indexOf('duplicate enemy id') >= 0), 'checker missed duplicate id');
+    const snap = NR.serializeGame(s);
+    let threw = false;
+    try { NR.deserializeGame(snap); } catch (err) { threw = err.message.indexOf('duplicate') >= 0; }
+    ok(threw, 'deserialize accepted duplicate ids');
+  }
+});
+
+// REG-013: wave boot param clamped to [1, win] (QA C-3/F-3).
+CATALOG.push({
+  id: 'REG-013', title: 'wave boot param clamped',
+  run(NR) {
+    eq(NR.createGame(113, { wave: 999 }).state.wave, NR.CONFIG.wave.win, 'wave 999 not clamped');
+    eq(NR.createGame(113, { wave: 16 }).state.wave, NR.CONFIG.wave.win, 'wave 16 not clamped');
+    eq(NR.createGame(113, { wave: 1e9 }).state.wave, NR.CONFIG.wave.win, 'wave 1e9 not clamped');
+    eq(NR.createGame(113, { wave: -5 }).state.wave, 1, 'negative wave');
+    eq(NR.createGame(113, { wave: 7 }).state.wave, 7, 'legit wave 7 broken');
+    ok(NR.checkInvariants(NR.createGame(113, { wave: 999 }).state).length === 0, 'clamped boot state violates invariants');
+  }
+});
+
+// REG-014: non-unit aim and out-of-range spawnT rejected by deserialize (QA C-2 #11/#12).
+CATALOG.push({
+  id: 'REG-014', title: 'tampered aim/spawnT rejected',
+  run(NR) {
+    const snap = NR.serializeGame(NR.createGame(114).state);
+    snap.player.aimX = 7; snap.player.aimY = 0;
+    let a = false;
+    try { NR.deserializeGame(snap); } catch (err) { a = err.message.indexOf('aim') >= 0; }
+    ok(a, 'deserialize accepted non-unit aim');
+    const snap2 = NR.serializeGame(NR.createGame(114).state);
+    snap2.spawnT = 1e9;
+    let b = false;
+    try { NR.deserializeGame(snap2); } catch (err) { b = err.message.indexOf('spawnT') >= 0; }
+    ok(b, 'deserialize accepted spawnT=1e9');
+  }
+});
+
+// REG-015: while the alive-cap blocks spawning, spawnT is untouched (no drift toward an
+// instant-burst state), and the checker's spawnT bound holds (QA C-2 soft-lock probe).
+CATALOG.push({
+  id: 'REG-015', title: 'spawnT stable under alive-cap block and bounded overall',
+  run(NR) {
+    const game = NR.createGame(115);
+    const s = game.state;
+    s.player.maxHp = 1e6; s.player.hp = 1e6;
+    for (let i = 0; i < 100; i++) NR.Entities.spawnEnemy(s, 'chaser', 100 + i, 100, false);
+    s.enemies.forEach(e => { e.hp = 1e9; e.maxHp = 1e9; }); // never die → cap stays saturated
+    ok(s.enemies.length + s.telegraphs.length >= NR.CONFIG.wave.maxAlive, 'test setup below cap');
+    for (let t = 0; t < 2000; t++) {
+      game.update({ fire: false });
+      game.drainEvents();
+      ok(s.spawnT === 0.5, 'spawnT drifted while cap-blocked: ' + s.spawnT + ' at tick ' + t);
+      ok(s.spawnT >= -1 && s.spawnT <= 60, 'spawnT outside bounds: ' + s.spawnT);
+    }
+    ok(NR.checkInvariants(s).length === 0, 'invariants flagged blocked state');
+  }
+});
+
 module.exports.run = function (NR) {
   for (const entry of CATALOG) {
     entry.run(NR);

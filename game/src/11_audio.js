@@ -6,8 +6,17 @@
   NR.Audio = {
     make: function () {
       var ctx = null, master = null, duck = null, noiseBuf = null;
-      var voices = 0, MAX_VOICES = 24, duckUntil = 0;
+      var voiceStamps = [], MAX_VOICES = 24, duckUntil = 0;
       var volume = 0.8, enabled = true;
+
+      // Rolling 1 s window instead of a decrement counter — immune to background-tab timer
+      // throttling (QA C-6).
+      function voices() {
+        var nowMs = Date.now();
+        while (voiceStamps.length && nowMs - voiceStamps[0] > 1000) voiceStamps.shift();
+        return voiceStamps.length;
+      }
+      function stampVoice() { voiceStamps.push(Date.now()); }
 
       function ensure() {
         if (ctx) return true;
@@ -51,7 +60,7 @@
 
       function osc(type, f0, f1, dur, base, dist, delay) {
         if (!ensure() || !enabled) return;
-        if (voices >= MAX_VOICES && base < 0.2) return; // prioritization: drop quiet sounds first
+        if (voices() >= MAX_VOICES && base < 0.2) return; // prioritization: drop quiet sounds first
         try {
           var t = now() + (delay || 0);
           var o = ctx.createOscillator();
@@ -64,14 +73,13 @@
           o.connect(g);
           o.start(t);
           o.stop(t + dur + 0.02);
-          voices++;
-          setTimeout(function () { voices--; }, (delay || 0) * 1000 + dur * 1000 + 40);
+          stampVoice();
         } catch (e) {}
       }
 
       function noise(dur, base, dist, filterFreq, sweepTo) {
         if (!ensure() || !enabled) return;
-        if (voices >= MAX_VOICES && base < 0.2) return;
+        if (voices() >= MAX_VOICES && base < 0.2) return;
         try {
           var t = now();
           var src = ctx.createBufferSource();
@@ -86,8 +94,7 @@
           src.connect(f); f.connect(g);
           src.start(t);
           src.stop(t + dur + 0.02);
-          voices++;
-          setTimeout(function () { voices--; }, dur * 1000 + 40);
+          stampVoice();
         } catch (e) {}
       }
 
@@ -119,7 +126,7 @@
         setVolume: function (v) { volume = NR.clamp(v, 0, 1); if (master) { try { master.gain.value = volume; } catch (e) {} } },
         setEnabled: function (on) { enabled = on; },
         isEnabled: function () { return enabled; },
-        stats: function () { return { voices: voices, ctx: !!ctx }; }
+        stats: function () { return { voices: voices(), ctx: !!ctx }; }
       };
     }
   };

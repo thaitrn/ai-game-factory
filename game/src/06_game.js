@@ -14,7 +14,7 @@
     s.time = 0;
     s.phase = 'playing';
     s.prevPhase = null;
-    s.wave = opts.wave > 1 ? Math.floor(opts.wave) : 1;
+    s.wave = opts.wave > 1 ? NR.clamp(Math.floor(opts.wave), 1, C.wave.win) : 1;
     s.enemies = []; s.bullets = []; s.orbs = []; s.telegraphs = [];
     s.credits = 0; s.score = 0; s.kills = 0;
     s.pity = 0; s.rerollsThisOffer = 0; s.offers = [];
@@ -22,7 +22,8 @@
     s.player = {
       x: NR.WIDTH / 2, y: NR.HEIGHT / 2, r: C.player.r,
       hp: C.player.hp, maxHp: C.player.hp, speed: C.player.speed,
-      aimX: 1, aimY: 0, fireCd: 0, dashCd: 0, dashT: 0, dx: 0, dy: 0, inv: 0
+      aimX: 1, aimY: 0, fireCd: 0, dashCd: 0, dashT: 0, dx: 0, dy: 0, inv: 0,
+      vx: 0, vy: 0
     };
     s.timeSinceDamage = 0;
     s.events = [];

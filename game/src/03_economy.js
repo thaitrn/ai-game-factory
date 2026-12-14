@@ -32,7 +32,6 @@
       if (k === 0 && s.pity >= C.pityOffers) { rarity = 'epic'; s.pity = 0; }
       else rarity = rollRarity(s.rng);
       var levels = Math.min(NR.RARITY[rarity].levels, up.max - s.up[up.id]);
-      if (levels <= 0) { levels = 1; }
       offers.push({ id: up.id, name: up.name, desc: up.desc, rarity: rarity, levels: levels });
     }
     return offers;

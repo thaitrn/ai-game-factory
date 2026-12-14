@@ -16,12 +16,13 @@
       hp: hp, maxHp: hp,
       speed: t.speed * spScale * (elite ? C.elite.speedMult : 1),
       dmg: t.dmg, elite: !!elite,
-      fireT: 0.7 + s.rng.next() * 0.9, touchT: 0, flash: 0
+      fireT: 0.7 + s.rng.next() * 0.9, touchT: 0, flash: 0, pursuitT: 0
     });
   }
 
   function damagePlayer(s, dmg, srcX, srcY) {
     var p = s.player;
+    if (!(dmg > 0)) return false; // hostile non-positive damage cannot heal the player
     if (p.inv > 0 || p.dashT > 0) return false;
     p.hp -= dmg;
     p.inv = C.damage.iframes; // oneshot protection
@@ -66,7 +67,7 @@
     var ax = isFinite(input.ax) ? input.ax : 0; // hostile/non-finite aim input is treated as absent
     var ay = isFinite(input.ay) ? input.ay : 0;
     var al = Math.sqrt(ax * ax + ay * ay);
-    if (al > 0.001) { p.aimX = ax / al; p.aimY = ay / al; }
+    if (al > 0.001 && al < 1e9) { p.aimX = ax / al; p.aimY = ay / al; } // overflow guard: huge finite deltas are ignored too
 
     var mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     var my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
@@ -87,10 +88,13 @@
       p.x += p.dx * C.dash.speed * TICK;
       p.y += p.dy * C.dash.speed * TICK;
       p.dashT = Math.max(0, p.dashT - TICK);
+      p.vx = p.dx * C.dash.speed; p.vy = p.dy * C.dash.speed;
     } else {
       var spd = p.speed * (1 + 0.10 * s.up.speed);
       p.x += mx * spd * TICK;
       p.y += my * spd * TICK;
+      p.vx = ml > 0 ? mx * spd : 0;
+      p.vy = ml > 0 ? my * spd : 0;
     }
     // Hard clamp: no input, dash or knockback can push the player out of the arena.
     p.x = NR.clamp(p.x, p.r, W - p.r);
@@ -118,6 +122,13 @@
       var d = Math.sqrt(dx * dx + dy * dy) || 1;
       e.flash = Math.max(0, e.flash - TICK);
       e.touchT = Math.max(0, e.touchT - TICK);
+      // Pursuit ramp (balance R-1): chasers gain speed the longer they actively pursue,
+      // so pure out-ranging stops being safe. +6%/s, capped +75%.
+      var speedNow = e.speed;
+      if (e.type === 'chaser' || e.type === 'mini') {
+        if (d < 400) e.pursuitT += TICK;
+        speedNow = e.speed * (1 + Math.min(0.75, 0.06 * e.pursuitT));
+      }
       if (e.type === 'shooter') {
         var band = d > 260 ? 1 : (d < 200 ? -1 : 0);
         var strafe = Math.sin((s.tick + e.id * 37) / 42);
@@ -126,14 +137,20 @@
         e.fireT -= TICK;
         if (e.fireT <= 0 && d < 520) {
           e.fireT = 1.4;
+          // lead the shot at a moving player: punishes linear kiting (balance R-1)
+          var moving = Math.abs(p.vx) + Math.abs(p.vy) > 80;
+          var tx = moving ? p.x + p.vx * 0.25 : p.x;
+          var ty = moving ? p.y + p.vy * 0.25 : p.y;
+          var bdx = tx - e.x, bdy = ty - e.y;
+          var bd = Math.sqrt(bdx * bdx + bdy * bdy) || 1;
           s.bullets.push({
-            x: e.x, y: e.y, vx: (dx / d) * C.bullet.foeSpeed, vy: (dy / d) * C.bullet.foeSpeed,
+            x: e.x, y: e.y, vx: (bdx / bd) * C.bullet.foeSpeed, vy: (bdy / bd) * C.bullet.foeSpeed,
             r: C.bullet.foeR, life: C.bullet.foeLife, foe: true, dmg: e.dmg, pierce: 0, hit: []
           });
         }
       } else {
-        e.x += (dx / d) * e.speed * TICK;
-        e.y += (dy / d) * e.speed * TICK;
+        e.x += (dx / d) * speedNow * TICK;
+        e.y += (dy / d) * speedNow * TICK;
       }
       if (d < e.r + p.r && e.touchT <= 0 && damagePlayer(s, e.dmg, e.x, e.y)) e.touchT = 0.6;
     }
@@ -199,7 +216,8 @@
           if (e.hp <= 0) continue; // already killed this tick by another bullet
           if (b.hit.indexOf(e.id) >= 0) continue;
           if (Math.sqrt((b.x - e.x) * (b.x - e.x) + (b.y - e.y) * (b.y - e.y)) >= b.r + e.r) continue;
-          e.hp -= b.dmg;
+          if (b.dmg <= 0) { dead.push(b); removed = true; break; } // hostile/negative dmg cannot heal
+          e.hp = Math.max(0, e.hp - b.dmg);
           e.flash = 0.1;
           b.hit.push(e.id);
           s.events.push({ t: 'hit', x: b.x, y: b.y });
@@ -232,7 +250,8 @@
       o.x += o.vx * TICK; o.y += o.vy * TICK;
       o.x = NR.clamp(o.x, o.r, W - o.r);
       o.y = NR.clamp(o.y, o.r, H - o.r);
-      if (d < p.r + o.r) {
+      var d2 = Math.sqrt((p.x - o.x) * (p.x - o.x) + (p.y - o.y) * (p.y - o.y));
+      if (d2 < p.r + o.r) { // pickup measured after the orb moved (C-11)
         s.credits += Math.round(o.value * mult);
         o.got = true;
         s.hints.orb = true;

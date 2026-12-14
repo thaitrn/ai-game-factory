@@ -15,7 +15,7 @@
     // ?autoplay=1 lets a demo kiter drive movement/fire/picks (pause & reroll stay manual).
     var q = new URLSearchParams(location.search);
     var seed = q.get('seed') ? (parseInt(q.get('seed'), 10) >>> 0) : (Math.random() * 4294967295) >>> 0;
-    var startWave = q.get('wave') ? parseInt(q.get('wave'), 10) : 1;
+    var startWave = q.get('wave') ? NR.clamp(parseInt(q.get('wave'), 10) || 1, 1, NR.CONFIG.wave.win) : 1;
     var debug = q.get('debug') === '1';
     var autoplay = q.get('autoplay') === '1';
 
@@ -140,7 +140,7 @@
       var fy = (dy / d) * 0.7 + (my / 300) * 0.3;
       inp.right = fx > 0.15; inp.left = fx < -0.15;
       inp.down = fy > 0.15; inp.up = fy < -0.15;
-      inp.ax = e.x; inp.ay = e.y;
+      inp.ax = e.x - s.player.x; inp.ay = e.y - s.player.y; // aim contract: delta from player
       if (d < 120 && s.player.dashCd <= 0) inp.dash = true;
       return inp;
     }
@@ -160,8 +160,10 @@
         var steps = 0;
         while (acc >= NR.TICK && steps < 5) {
           input.beginTick();
-          var snap = input.snapshot();
+          var snap = input.snapshot(game.state.player.x, game.state.player.y); // aim = cursor − player
           if (autoplay) {
+            // Demo bot: same kiter shape as tests/bots.js but dashes under 120 px, so
+            // ?autoplay statistics intentionally differ slightly from sim statistics (QA C-9).
             var botInp = kiterInput(game.state);
             snap.up = botInp.up; snap.down = botInp.down;
             snap.left = botInp.left; snap.right = botInp.right;
