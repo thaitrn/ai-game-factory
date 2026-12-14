@@ -1,0 +1,1033 @@
+{
+ "players": 100,
+ "seedBase": 100000,
+ "capTicks": 14400,
+ "strategies": [
+  "aggressive",
+  "defensive",
+  "passive",
+  "kiter",
+  "speedrunner",
+  "random"
+ ],
+ "wins": 0,
+ "deaths": 100,
+ "violations": 0,
+ "waveHist": {
+  "1": 18,
+  "2": 4,
+  "3": 22,
+  "4": 14,
+  "5": 10,
+  "6": 7,
+  "7": 8,
+  "8": 5,
+  "9": 2,
+  "10": 5,
+  "11": 2,
+  "12": 1,
+  "13": 2
+ },
+ "runs": [
+  {
+   "strategy": "aggressive",
+   "seed": 100000,
+   "phase": "gameover",
+   "wave": 7,
+   "score": 1935,
+   "kills": 85,
+   "credits": 394,
+   "ticks": 4040
+  },
+  {
+   "strategy": "defensive",
+   "seed": 107919,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 765,
+   "kills": 39,
+   "credits": 54,
+   "ticks": 2041
+  },
+  {
+   "strategy": "passive",
+   "seed": 115838,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 565,
+   "kills": 27,
+   "credits": 129,
+   "ticks": 2190
+  },
+  {
+   "strategy": "kiter",
+   "seed": 123757,
+   "phase": "gameover",
+   "wave": 13,
+   "score": 6815,
+   "kills": 271,
+   "credits": 811,
+   "ticks": 10031
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 131676,
+   "phase": "gameover",
+   "wave": 5,
+   "score": 1155,
+   "kills": 56,
+   "credits": 230,
+   "ticks": 2651
+  },
+  {
+   "strategy": "random",
+   "seed": 139595,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 50,
+   "kills": 5,
+   "credits": 15,
+   "ticks": 654
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 147514,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 780,
+   "kills": 42,
+   "credits": 164,
+   "ticks": 2309
+  },
+  {
+   "strategy": "defensive",
+   "seed": 155433,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 760,
+   "kills": 37,
+   "credits": 34,
+   "ticks": 1928
+  },
+  {
+   "strategy": "passive",
+   "seed": 163352,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 510,
+   "kills": 24,
+   "credits": 114,
+   "ticks": 1827
+  },
+  {
+   "strategy": "kiter",
+   "seed": 171271,
+   "phase": "gameover",
+   "wave": 13,
+   "score": 6875,
+   "kills": 305,
+   "credits": 2023,
+   "ticks": 10538
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 179190,
+   "phase": "gameover",
+   "wave": 5,
+   "score": 1090,
+   "kills": 48,
+   "credits": 220,
+   "ticks": 2405
+  },
+  {
+   "strategy": "random",
+   "seed": 187109,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 40,
+   "kills": 4,
+   "credits": 12,
+   "ticks": 773
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 195028,
+   "phase": "gameover",
+   "wave": 6,
+   "score": 1590,
+   "kills": 77,
+   "credits": 304,
+   "ticks": 3632
+  },
+  {
+   "strategy": "defensive",
+   "seed": 202947,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 810,
+   "kills": 42,
+   "credits": 56,
+   "ticks": 2172
+  },
+  {
+   "strategy": "passive",
+   "seed": 210866,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 435,
+   "kills": 20,
+   "credits": 98,
+   "ticks": 1537
+  },
+  {
+   "strategy": "kiter",
+   "seed": 218785,
+   "phase": "gameover",
+   "wave": 8,
+   "score": 2555,
+   "kills": 102,
+   "credits": 322,
+   "ticks": 5178
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 226704,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 435,
+   "kills": 20,
+   "credits": 91,
+   "ticks": 1261
+  },
+  {
+   "strategy": "random",
+   "seed": 234623,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 10,
+   "kills": 1,
+   "credits": 3,
+   "ticks": 680
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 242542,
+   "phase": "gameover",
+   "wave": 6,
+   "score": 1710,
+   "kills": 78,
+   "credits": 448,
+   "ticks": 3520
+  },
+  {
+   "strategy": "defensive",
+   "seed": 250461,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 515,
+   "kills": 27,
+   "credits": 12,
+   "ticks": 1799
+  },
+  {
+   "strategy": "passive",
+   "seed": 258380,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 50,
+   "kills": 5,
+   "credits": 15,
+   "ticks": 690
+  },
+  {
+   "strategy": "kiter",
+   "seed": 266299,
+   "phase": "gameover",
+   "wave": 5,
+   "score": 1220,
+   "kills": 60,
+   "credits": 156,
+   "ticks": 3719
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 274218,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 840,
+   "kills": 44,
+   "credits": 154,
+   "ticks": 2314
+  },
+  {
+   "strategy": "random",
+   "seed": 282137,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 60,
+   "kills": 6,
+   "credits": 18,
+   "ticks": 844
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 290056,
+   "phase": "gameover",
+   "wave": 10,
+   "score": 3955,
+   "kills": 157,
+   "credits": 779,
+   "ticks": 5609
+  },
+  {
+   "strategy": "defensive",
+   "seed": 297975,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 525,
+   "kills": 29,
+   "credits": 51,
+   "ticks": 1510
+  },
+  {
+   "strategy": "passive",
+   "seed": 305894,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 415,
+   "kills": 20,
+   "credits": 84,
+   "ticks": 1522
+  },
+  {
+   "strategy": "kiter",
+   "seed": 313813,
+   "phase": "gameover",
+   "wave": 7,
+   "score": 2020,
+   "kills": 83,
+   "credits": 398,
+   "ticks": 5399
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 321732,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 840,
+   "kills": 44,
+   "credits": 181,
+   "ticks": 2220
+  },
+  {
+   "strategy": "random",
+   "seed": 329651,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 80,
+   "kills": 8,
+   "credits": 24,
+   "ticks": 785
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 337570,
+   "phase": "gameover",
+   "wave": 9,
+   "score": 3375,
+   "kills": 143,
+   "credits": 678,
+   "ticks": 5423
+  },
+  {
+   "strategy": "defensive",
+   "seed": 345489,
+   "phase": "gameover",
+   "wave": 5,
+   "score": 1035,
+   "kills": 48,
+   "credits": 87,
+   "ticks": 2151
+  },
+  {
+   "strategy": "passive",
+   "seed": 353408,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 480,
+   "kills": 23,
+   "credits": 97,
+   "ticks": 1707
+  },
+  {
+   "strategy": "kiter",
+   "seed": 361327,
+   "phase": "gameover",
+   "wave": 12,
+   "score": 5925,
+   "kills": 245,
+   "credits": 980,
+   "ticks": 9340
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 369246,
+   "phase": "gameover",
+   "wave": 8,
+   "score": 2830,
+   "kills": 126,
+   "credits": 577,
+   "ticks": 4813
+  },
+  {
+   "strategy": "random",
+   "seed": 377165,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 50,
+   "kills": 5,
+   "credits": 15,
+   "ticks": 765
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 385084,
+   "phase": "gameover",
+   "wave": 7,
+   "score": 2445,
+   "kills": 110,
+   "credits": 507,
+   "ticks": 4878
+  },
+  {
+   "strategy": "defensive",
+   "seed": 393003,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 520,
+   "kills": 28,
+   "credits": 58,
+   "ticks": 1503
+  },
+  {
+   "strategy": "passive",
+   "seed": 400922,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 545,
+   "kills": 29,
+   "credits": 123,
+   "ticks": 1889
+  },
+  {
+   "strategy": "kiter",
+   "seed": 408841,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 520,
+   "kills": 26,
+   "credits": 51,
+   "ticks": 1993
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 416760,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 755,
+   "kills": 37,
+   "credits": 181,
+   "ticks": 2110
+  },
+  {
+   "strategy": "random",
+   "seed": 424679,
+   "phase": "gameover",
+   "wave": 2,
+   "score": 165,
+   "kills": 9,
+   "credits": 39,
+   "ticks": 1183
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 432598,
+   "phase": "gameover",
+   "wave": 5,
+   "score": 1165,
+   "kills": 59,
+   "credits": 364,
+   "ticks": 2833
+  },
+  {
+   "strategy": "defensive",
+   "seed": 440517,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 515,
+   "kills": 25,
+   "credits": 50,
+   "ticks": 1567
+  },
+  {
+   "strategy": "passive",
+   "seed": 448436,
+   "phase": "gameover",
+   "wave": 2,
+   "score": 215,
+   "kills": 13,
+   "credits": 53,
+   "ticks": 1068
+  },
+  {
+   "strategy": "kiter",
+   "seed": 456355,
+   "phase": "gameover",
+   "wave": 8,
+   "score": 2800,
+   "kills": 126,
+   "credits": 460,
+   "ticks": 5956
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 464274,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 500,
+   "kills": 26,
+   "credits": 112,
+   "ticks": 1524
+  },
+  {
+   "strategy": "random",
+   "seed": 472193,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 60,
+   "kills": 6,
+   "credits": 15,
+   "ticks": 949
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 480112,
+   "phase": "gameover",
+   "wave": 6,
+   "score": 1615,
+   "kills": 75,
+   "credits": 311,
+   "ticks": 3947
+  },
+  {
+   "strategy": "defensive",
+   "seed": 488031,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 780,
+   "kills": 38,
+   "credits": 49,
+   "ticks": 2023
+  },
+  {
+   "strategy": "passive",
+   "seed": 495950,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 505,
+   "kills": 27,
+   "credits": 85,
+   "ticks": 1895
+  },
+  {
+   "strategy": "kiter",
+   "seed": 503869,
+   "phase": "gameover",
+   "wave": 10,
+   "score": 4540,
+   "kills": 193,
+   "credits": 1114,
+   "ticks": 8288
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 511788,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 525,
+   "kills": 29,
+   "credits": 118,
+   "ticks": 1656
+  },
+  {
+   "strategy": "random",
+   "seed": 519707,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 50,
+   "kills": 5,
+   "credits": 15,
+   "ticks": 717
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 527626,
+   "phase": "gameover",
+   "wave": 10,
+   "score": 4380,
+   "kills": 186,
+   "credits": 1291,
+   "ticks": 6113
+  },
+  {
+   "strategy": "defensive",
+   "seed": 535545,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 740,
+   "kills": 34,
+   "credits": 57,
+   "ticks": 1836
+  },
+  {
+   "strategy": "passive",
+   "seed": 543464,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 70,
+   "kills": 7,
+   "credits": 21,
+   "ticks": 698
+  },
+  {
+   "strategy": "kiter",
+   "seed": 551383,
+   "phase": "gameover",
+   "wave": 11,
+   "score": 4930,
+   "kills": 210,
+   "credits": 1247,
+   "ticks": 9190
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 559302,
+   "phase": "gameover",
+   "wave": 7,
+   "score": 2020,
+   "kills": 82,
+   "credits": 397,
+   "ticks": 3597
+  },
+  {
+   "strategy": "random",
+   "seed": 567221,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 50,
+   "kills": 5,
+   "credits": 15,
+   "ticks": 985
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 575140,
+   "phase": "gameover",
+   "wave": 6,
+   "score": 1645,
+   "kills": 76,
+   "credits": 344,
+   "ticks": 3565
+  },
+  {
+   "strategy": "defensive",
+   "seed": 583059,
+   "phase": "gameover",
+   "wave": 7,
+   "score": 1945,
+   "kills": 90,
+   "credits": 147,
+   "ticks": 3446
+  },
+  {
+   "strategy": "passive",
+   "seed": 590978,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 465,
+   "kills": 21,
+   "credits": 96,
+   "ticks": 1460
+  },
+  {
+   "strategy": "kiter",
+   "seed": 598897,
+   "phase": "gameover",
+   "wave": 7,
+   "score": 2200,
+   "kills": 102,
+   "credits": 292,
+   "ticks": 5604
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 606816,
+   "phase": "gameover",
+   "wave": 2,
+   "score": 185,
+   "kills": 10,
+   "credits": 43,
+   "ticks": 1180
+  },
+  {
+   "strategy": "random",
+   "seed": 614735,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 50,
+   "kills": 5,
+   "credits": 15,
+   "ticks": 705
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 622654,
+   "phase": "gameover",
+   "wave": 5,
+   "score": 1015,
+   "kills": 46,
+   "credits": 220,
+   "ticks": 2403
+  },
+  {
+   "strategy": "defensive",
+   "seed": 630573,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 520,
+   "kills": 27,
+   "credits": 58,
+   "ticks": 1564
+  },
+  {
+   "strategy": "passive",
+   "seed": 638492,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 525,
+   "kills": 27,
+   "credits": 123,
+   "ticks": 1748
+  },
+  {
+   "strategy": "kiter",
+   "seed": 646411,
+   "phase": "gameover",
+   "wave": 8,
+   "score": 2820,
+   "kills": 133,
+   "credits": 517,
+   "ticks": 6810
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 654330,
+   "phase": "gameover",
+   "wave": 6,
+   "score": 1590,
+   "kills": 74,
+   "credits": 321,
+   "ticks": 3417
+  },
+  {
+   "strategy": "random",
+   "seed": 662249,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 30,
+   "kills": 3,
+   "credits": 9,
+   "ticks": 650
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 670168,
+   "phase": "gameover",
+   "wave": 11,
+   "score": 5095,
+   "kills": 223,
+   "credits": 1001,
+   "ticks": 6926
+  },
+  {
+   "strategy": "defensive",
+   "seed": 678087,
+   "phase": "gameover",
+   "wave": 6,
+   "score": 1495,
+   "kills": 68,
+   "credits": 112,
+   "ticks": 3401
+  },
+  {
+   "strategy": "passive",
+   "seed": 686006,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 30,
+   "kills": 3,
+   "credits": 9,
+   "ticks": 547
+  },
+  {
+   "strategy": "kiter",
+   "seed": 693925,
+   "phase": "gameover",
+   "wave": 7,
+   "score": 1950,
+   "kills": 86,
+   "credits": 292,
+   "ticks": 4935
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 701844,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 835,
+   "kills": 40,
+   "credits": 182,
+   "ticks": 2147
+  },
+  {
+   "strategy": "random",
+   "seed": 709763,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 50,
+   "kills": 5,
+   "credits": 15,
+   "ticks": 837
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 717682,
+   "phase": "gameover",
+   "wave": 5,
+   "score": 990,
+   "kills": 44,
+   "credits": 172,
+   "ticks": 2336
+  },
+  {
+   "strategy": "defensive",
+   "seed": 725601,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 730,
+   "kills": 34,
+   "credits": 45,
+   "ticks": 1828
+  },
+  {
+   "strategy": "passive",
+   "seed": 733520,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 435,
+   "kills": 20,
+   "credits": 93,
+   "ticks": 1347
+  },
+  {
+   "strategy": "kiter",
+   "seed": 741439,
+   "phase": "gameover",
+   "wave": 8,
+   "score": 2945,
+   "kills": 128,
+   "credits": 497,
+   "ticks": 6352
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 749358,
+   "phase": "gameover",
+   "wave": 9,
+   "score": 3250,
+   "kills": 138,
+   "credits": 658,
+   "ticks": 5508
+  },
+  {
+   "strategy": "random",
+   "seed": 757277,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 50,
+   "kills": 5,
+   "credits": 15,
+   "ticks": 687
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 765196,
+   "phase": "gameover",
+   "wave": 5,
+   "score": 1160,
+   "kills": 56,
+   "credits": 261,
+   "ticks": 2645
+  },
+  {
+   "strategy": "defensive",
+   "seed": 773115,
+   "phase": "gameover",
+   "wave": 5,
+   "score": 1170,
+   "kills": 60,
+   "credits": 108,
+   "ticks": 2751
+  },
+  {
+   "strategy": "passive",
+   "seed": 781034,
+   "phase": "gameover",
+   "wave": 2,
+   "score": 205,
+   "kills": 13,
+   "credits": 51,
+   "ticks": 1213
+  },
+  {
+   "strategy": "kiter",
+   "seed": 788953,
+   "phase": "gameover",
+   "wave": 5,
+   "score": 1100,
+   "kills": 53,
+   "credits": 214,
+   "ticks": 3407
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 796872,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 810,
+   "kills": 41,
+   "credits": 188,
+   "ticks": 1943
+  },
+  {
+   "strategy": "random",
+   "seed": 804791,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 50,
+   "kills": 5,
+   "credits": 15,
+   "ticks": 938
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 812710,
+   "phase": "gameover",
+   "wave": 10,
+   "score": 4225,
+   "kills": 172,
+   "credits": 907,
+   "ticks": 6657
+  },
+  {
+   "strategy": "defensive",
+   "seed": 820629,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 795,
+   "kills": 41,
+   "credits": 59,
+   "ticks": 2136
+  },
+  {
+   "strategy": "passive",
+   "seed": 828548,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 475,
+   "kills": 22,
+   "credits": 83,
+   "ticks": 1632
+  },
+  {
+   "strategy": "kiter",
+   "seed": 836467,
+   "phase": "gameover",
+   "wave": 4,
+   "score": 740,
+   "kills": 32,
+   "credits": 71,
+   "ticks": 2602
+  },
+  {
+   "strategy": "speedrunner",
+   "seed": 844386,
+   "phase": "gameover",
+   "wave": 7,
+   "score": 2030,
+   "kills": 95,
+   "credits": 372,
+   "ticks": 4054
+  },
+  {
+   "strategy": "random",
+   "seed": 852305,
+   "phase": "gameover",
+   "wave": 1,
+   "score": 50,
+   "kills": 5,
+   "credits": 15,
+   "ticks": 904
+  },
+  {
+   "strategy": "aggressive",
+   "seed": 860224,
+   "phase": "gameover",
+   "wave": 6,
+   "score": 1550,
+   "kills": 70,
+   "credits": 351,
+   "ticks": 3429
+  },
+  {
+   "strategy": "defensive",
+   "seed": 868143,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 485,
+   "kills": 25,
+   "credits": 38,
+   "ticks": 1480
+  },
+  {
+   "strategy": "passive",
+   "seed": 876062,
+   "phase": "gameover",
+   "wave": 3,
+   "score": 450,
+   "kills": 23,
+   "credits": 72,
+   "ticks": 1486
+  },
+  {
+   "strategy": "kiter",
+   "seed": 883981,
+   "phase": "gameover",
+   "wave": 10,
+   "score": 3805,
+   "kills": 160,
+   "credits": 545,
+   "ticks": 7237
+  }
+ ]
+}

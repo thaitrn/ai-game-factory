@@ -211,6 +211,33 @@ CATALOG.push({
   }
 });
 
+// REG-009: pity counter stays bounded even when the player declines guaranteed epics.
+// Found by the 10k-run chaos sim (pity=13 with kiter strategy); fixed by resetting pity
+// when the guaranteed epic is presented.
+CATALOG.push({
+  id: 'REG-009', title: 'pity bounded to [0, pityOffers] while declining epics',
+  run(NR) {
+    const game = NR.createGame(109);
+    const s = game.state;
+    s.player.maxHp = 1e6; s.player.hp = 1e6;
+    let cycles = 0;
+    for (let t = 0; t < 30000 && cycles < 10; t++) {
+      if (s.phase === 'upgrade') {
+        ok(s.pity >= 0 && s.pity <= NR.CONFIG.economy.pityOffers,
+          'pity out of bounds: ' + s.pity + ' at cycle ' + cycles);
+        // deliberately decline slot 0 (the possible guaranteed epic) when a later slot exists
+        NR.Economy.choose(s, s.offers.length > 1 ? 1 : 0);
+        cycles++;
+      } else {
+        game.update(bots.STRATEGIES.aggressive(s));
+        game.drainEvents();
+      }
+      ok(s.pity <= NR.CONFIG.economy.pityOffers, 'pity exceeded cap: ' + s.pity + ' at tick ' + t);
+    }
+    ok(cycles >= 5, 'only ' + cycles + ' upgrade cycles exercised');
+  }
+});
+
 module.exports.run = function (NR) {
   for (const entry of CATALOG) {
     entry.run(NR);
