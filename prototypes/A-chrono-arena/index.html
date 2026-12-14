@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chrono Arena</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #07090d;
+    color: #8fa3ba;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  canvas {
+    background: #0b0e14;
+    border: 1px solid #223047;
+    border-radius: 8px;
+    max-width: 96vw;
+    max-height: 82vh;
+  }
+  p { margin: 0; font-size: 13px; letter-spacing: 0.4px; }
+  p b { color: #67e8f9; font-weight: 600; }
+</style>
+</head>
+<body>
+<canvas id="game" width="960" height="600"></canvas>
+<p>WASD move &middot; hold <b>mouse</b> to fire &middot; hold <b>Shift</b> to rewind (max 3s) &middot; <b>R</b> restart &mdash; survive 90s</p>
+<script src="core.js"></script>
+<script src="render.js"></script>
+</body>
+</html>
