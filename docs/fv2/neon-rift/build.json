@@ -1,0 +1,7 @@
+{
+ "cmd": "node --check game/src/06_game.js && node --check game/src/05_entities.js && node game/tools/bundle.js",
+ "cwd": "",
+ "exitCode": 0,
+ "tail": "bundled 13 modules -> /Users/thaitrn/Workspaces/10_Projects/Personal/ai-game-factory/game/dist/index.html (77 KB)",
+ "at": "2026-12-14T03:47:47.914Z"
+}

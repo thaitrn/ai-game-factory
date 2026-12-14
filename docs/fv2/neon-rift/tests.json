@@ -1,0 +1,7 @@
+{
+ "cmd": "node game/tests/run.js",
+ "cwd": "",
+ "exitCode": 0,
+ "tail": "\n========================================================================\nALL SUITES PASSED (5 suites, 701 ms total)",
+ "at": "2026-12-14T03:47:47.675Z"
+}

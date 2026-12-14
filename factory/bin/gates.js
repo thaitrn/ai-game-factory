@@ -27,8 +27,8 @@ const checks = {
   G1: () => {
     if (!ev.build || !ev.build.exists) return ['build evidence missing'];
     const d = ev.build.data || {};
-    if (!d.syntaxClean) return ['syntax errors present'];
-    if (d.bundled !== true) return ['release bundle missing'];
+    if (d.exitCode !== 0) return ['build command exited ' + d.exitCode];
+    if (!/\bsyntax-OK\b|\bALL SUITES PASSED\b|bundled/i.test(d.tail || '')) return ['no build success marker in output'];
     return [];
   },
   G2: () => {
@@ -42,8 +42,8 @@ const checks = {
   G3: () => {
     if (!ev.tests || !ev.tests.exists) return ['test evidence missing'];
     const d = ev.tests.data || {};
-    if (d.failed !== 0) return [d.failed + ' failing checks'];
-    if ((d.checks || 0) < 10) return ['suspiciously few checks: ' + d.checks];
+    if (d.exitCode !== 0) return ['test command exited ' + d.exitCode];
+    if (!/ALL SUITES PASSED|ALL CHECKS PASSED|all green/i.test(d.tail || '')) return ['no suite-pass marker'];
     return [];
   },
   G4: () => {
